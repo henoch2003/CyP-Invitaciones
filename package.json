@@ -1,0 +1,11 @@
+{
+  "name": "perfiles-profesionales",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plataforma de perfiles profesionales (tarjetas digitales) con paneles para clientes y superadministrador (Vercel + Upstash Redis + Vercel Blob)",
+  "dependencies": {
+    "@upstash/redis": "^1.34.0",
+    "@vercel/blob": "^2.0.0"
+  },
+  "engines": { "node": ">=20" }
+}

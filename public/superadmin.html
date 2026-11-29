@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Superadministrador · Perfiles profesionales</title>
+<link rel="stylesheet" href="/assets/panel.css">
+<style>
+header.top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
+header.top h1 { font-size: 1.3rem; margin-right: auto; }
+main { max-width: 1120px; margin: 0 auto; padding: 18px; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+.box h2 { font-size: 1.15rem; margin-bottom: 10px; }
+.tw { overflow-x: auto; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.pw { font: 600 1.2rem ui-monospace, monospace; padding: 10px 12px; background: #f3f6fa; border: 1px dashed var(--pri2); border-radius: 10px; letter-spacing: .05em; user-select: all; word-break: break-all; }
+.sub { color: var(--mut); font-size: .85rem; }
+td b { display: block; }
+</style></head>
+<body>
+<header class="top">
+  <h1>Superadministrador</h1>
+  <button class="btn pri sm" id="bNew" type="button">+ Crear cliente</button>
+  <button class="btn sm" id="bClean" type="button" title="Borra los archivos de los perfiles vencidos">Limpiar vencidos</button>
+  <button class="btn sm" id="bOut" type="button">Salir</button>
+</header>
+<main>
+  <div id="blobWarn" class="note bad" hidden style="margin-bottom:14px"><b>Falta conectar Vercel Blob.</b> Sin él nadie puede subir fotos ni PDF. En Vercel: Storage → Create → Blob (tipo <b>Public</b>) → conéctalo al proyecto y vuelve a desplegar.</div>
+  <section class="box"><h2>Clientes <span class="chip" id="cnt"></span></h2>
+    <div class="tw"><table><thead><tr><th>Cliente</th><th>Perfil</th><th>Estado</th><th>Vence</th><th>Visitas</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<div class="modal" id="mNew" hidden><div><h2>Crear cliente</h2>
+  <div class="field"><label for="nName">Nombre del cliente</label><input id="nName" type="text" maxlength="80"></div>
+  <div class="row"><div class="field"><label for="nUser">Usuario</label><input id="nUser" type="text" maxlength="60" autocapitalize="none" spellcheck="false"></div>
+    <div class="field"><label for="nPass">Contraseña</label><input id="nPass" type="text" maxlength="60" placeholder="Vacío = automática"></div></div>
+  <div class="field"><label for="nSlug">Link del perfil</label><input id="nSlug" type="text" maxlength="40" placeholder="nombre-apellido"><small id="nSlugHint">Quedará como /p/…</small></div>
+  <div class="row"><div class="field"><label for="nTpl">Plantilla</label><select id="nTpl"></select></div>
+    <div class="field"><label for="nDays">Vigencia (días)</label><input id="nDays" type="number" min="0" max="3650" value="365"><small>0 = sin vencimiento. Empieza al publicar.</small></div></div>
+  <div class="field" id="nPresetBox" hidden><label class="switch"><input type="checkbox" id="nPreset"> Empezar con el contenido de la tarjeta de referencia</label><small>Si no, el perfil nace con textos de ejemplo para completar.</small></div>
+  <div class="inline"><button class="btn pri" id="nGo" type="button">Crear</button><button class="btn" id="nNo" type="button">Cancelar</button></div></div></div>
+
+<div class="modal" id="mCred" hidden><div><h2 id="cTitle">Cliente creado</h2>
+  <p>Envíale estos datos. <b>La contraseña solo se muestra ahora.</b></p>
+  <div class="pw" id="cBox"></div>
+  <div class="inline" style="margin-top:14px"><button class="btn pri" id="cCopy" type="button">Copiar</button><button class="btn" id="cNo" type="button">Cerrar</button></div></div></div>
+
+<div class="modal" id="mExp" hidden><div><h2>Vigencia</h2>
+  <p id="eInfo"></p>
+  <div class="inline"><button class="btn sm" data-d="30" type="button">+30 días</button><button class="btn sm" data-d="90" type="button">+90 días</button><button class="btn sm" data-d="365" type="button">+1 año</button><button class="btn sm" data-d="-30" type="button">−30 días</button></div>
+  <div class="field" style="margin-top:12px"><label for="eUntil">O elegir una fecha exacta</label><div class="inline"><input id="eUntil" type="date" style="width:auto"><button class="btn sm" id="eSet" type="button">Fijar</button></div></div>
+  <div class="inline"><button class="btn sm" id="eInf" type="button">Quitar vencimiento</button><button class="btn sm bad" id="ePurge" type="button">Borrar archivos ahora</button><button class="btn" id="eNo" type="button">Cerrar</button></div></div></div>
+
+<script src="/assets/panel.js"></script>
+<script>
+(function () {
+  var $ = P.$, esc = P.esc, S = { clients: [], templates: [] }, cur = null;
+  var ST = { draft: ['Borrador', ''], published: ['Publicado', 'ok'], expired: ['Vencido', 'bad'], purged: ['Finalizado', 'bad'] };
+  function load() {
+    return P.api('GET', '/api/sa/clients').then(function (r) {
+      S.clients = r.clients; S.templates = r.templates; $('blobWarn').hidden = r.blobReady; $('cnt').textContent = r.clients.length; draw();
+    }).catch(function (e) { P.toast(e.message, true); });
+  }
+  function draw() {
+    $('rows').innerHTML = S.clients.length ? S.clients.map(function (c) {
+      var k = c.card, st = k ? ST[k.status] || ST.draft : ['—', ''];
+      var vence = !k ? '—' : k.status === 'published' || k.expiresAt ? (k.expiresAt ? P.fmtDate(k.expiresAt) + (k.expiresAt > Date.now() ? ' <span class="sub">(' + P.daysLeft(k.expiresAt) + ' d)</span>' : '') : 'Sin vencimiento') : 'Al publicar' + (c.durationDays ? ' (' + c.durationDays + ' d)' : '');
+      return '<tr' + (c.disabled ? ' style="opacity:.55"' : '') + '><td><b>' + esc(c.name) + '</b><span class="sub">' + esc(c.username) + (c.disabled ? ' · desactivado' : '') + '</span></td>' +
+        '<td>' + (k ? '<b>' + esc(k.title) + '</b><span class="sub">/p/' + esc(k.slug) + '</span>' : '—') + '</td>' +
+        '<td><span class="chip ' + st[1] + '">' + st[0] + '</span></td><td>' + vence + '</td><td>' + (k ? k.views : 0) + '</td>' +
+        '<td><div class="acts">' + (k ? '<a class="btn sm pri" href="/panel?c=' + k.id + '" target="_blank" rel="noopener">Editar</a>' +
+          (k.status === 'published' ? '<a class="btn sm" href="/p/' + esc(k.slug) + '" target="_blank" rel="noopener">Ver</a><button class="btn sm" data-a="copy" data-id="' + c.id + '" type="button">Copiar link</button>' : '') +
+          '<button class="btn sm" data-a="exp" data-id="' + c.id + '" type="button">Vigencia</button>' : '') +
+          '<button class="btn sm" data-a="pw" data-id="' + c.id + '" type="button">Contraseña</button>' +
+          '<button class="btn sm" data-a="slug" data-id="' + c.id + '" type="button">Cambiar link</button>' +
+          '<button class="btn sm" data-a="off" data-id="' + c.id + '" type="button">' + (c.disabled ? 'Activar' : 'Desactivar') + '</button>' +
+          '<button class="btn sm bad" data-a="del" data-id="' + c.id + '" type="button">Eliminar</button></div></td></tr>';
+    }).join('') : '<tr><td colspan="6">Aún no hay clientes. Crea el primero.</td></tr>';
+  }
+  function find(id) { return S.clients.filter(function (c) { return c.id === id; })[0]; }
+  function cred(title, rows) { $('cTitle').textContent = title; $('cBox').textContent = rows.join('\n'); $('cBox').style.whiteSpace = 'pre-wrap'; $('mCred').hidden = false; }
+  function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { P.toast('Copiado'); }).catch(function () { P.toast('Selecciona y copia el texto', true); }); }
+
+  $('rows').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return; var c = find(b.getAttribute('data-id')), a = b.getAttribute('data-a'); if (!c) return;
+    if (a === 'copy') copy(location.origin + '/p/' + c.card.slug);
+    else if (a === 'pw') { if (!confirm('¿Generar una contraseña nueva para ' + c.name + '? La anterior dejará de servir.')) return;
+      P.api('PUT', '/api/sa/clients/' + c.id, { resetPassword: true }).then(function (r) { cred('Contraseña nueva', ['Usuario: ' + c.username, 'Contraseña: ' + r.password, 'Entrar en: ' + location.origin + '/login']); }).catch(function (x) { P.toast(x.message, true); }); }
+    else if (a === 'off') P.api('PUT', '/api/sa/clients/' + c.id, { disabled: !c.disabled }).then(load).catch(function (x) { P.toast(x.message, true); });
+    else if (a === 'del') { if (!confirm('¿Eliminar a ' + c.name + ' y todo su perfil (textos, fotos y archivos)? No se puede deshacer.')) return;
+      P.api('DELETE', '/api/sa/clients/' + c.id).then(function () { P.toast('Cliente eliminado'); load(); }).catch(function (x) { P.toast(x.message, true); }); }
+    else if (a === 'slug') { var n = prompt('Nuevo link para el perfil (solo letras, números y guiones):', c.card.slug); if (!n || n === c.card.slug) return;
+      P.api('PUT', '/api/sa/clients/' + c.id, { slug: n }).then(function () { P.toast('Link actualizado'); load(); }).catch(function (x) { P.toast(x.message, true); }); }
+    else if (a === 'exp') { cur = c; expInfo(); $('mExp').hidden = false; }
+  });
+  function expInfo() {
+    var k = cur.card; $('eInfo').textContent = k.expiresAt ? 'Vence el ' + P.fmtDate(k.expiresAt) + '.' : 'Sin fecha de vencimiento (' + (k.status === 'published' ? 'ilimitado' : 'empieza a contar al publicar, ' + (cur.durationDays || 'sin límite') + ' días') + ').';
+  }
+  function exp(body) { return P.api('POST', '/api/sa/clients/' + cur.id + '/expiry', body).then(function () { P.toast('Vigencia actualizada'); return load(); }).then(function () { cur = find(cur.id); expInfo(); }).catch(function (x) { P.toast(x.message, true); }); }
+  document.querySelectorAll('#mExp [data-d]').forEach(function (b) { b.addEventListener('click', function () { exp({ days: +b.getAttribute('data-d') }); }); });
+  $('eSet').addEventListener('click', function () { if ($('eUntil').value) exp({ until: $('eUntil').value }); });
+  $('eInf').addEventListener('click', function () { exp({ unlimited: true }); });
+  $('ePurge').addEventListener('click', function () { if (!confirm('Se borrarán fotos y PDF de este perfil (los textos se conservan).')) return;
+    P.api('POST', '/api/sa/clients/' + cur.id + '/purge', {}).then(function () { P.toast('Archivos borrados'); $('mExp').hidden = true; load(); }).catch(function (x) { P.toast(x.message, true); }); });
+  $('eNo').addEventListener('click', function () { $('mExp').hidden = true; });
+
+  $('bNew').addEventListener('click', function () {
+    $('nTpl').innerHTML = S.templates.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('');
+    ['nName', 'nUser', 'nPass', 'nSlug'].forEach(function (i) { $(i).value = ''; }); $('nDays').value = 365; $('nPreset').checked = false; tplChange(); $('mNew').hidden = false; $('nName').focus();
+  });
+  function tplChange() { var t = S.templates.filter(function (x) { return x.id === $('nTpl').value; })[0]; $('nPresetBox').hidden = !(t && t.presets && t.presets.length); }
+  $('nTpl').addEventListener('change', tplChange);
+  $('nSlug').addEventListener('input', function () { $('nSlugHint').textContent = 'Quedará como ' + location.origin + '/p/' + (this.value || '…'); });
+  $('nNo').addEventListener('click', function () { $('mNew').hidden = true; });
+  $('nGo').addEventListener('click', function () {
+    var t = S.templates.filter(function (x) { return x.id === $('nTpl').value; })[0];
+    this.disabled = true; var b = this;
+    P.api('POST', '/api/sa/clients', { name: $('nName').value, username: $('nUser').value, password: $('nPass').value, slug: $('nSlug').value, tplId: $('nTpl').value, durationDays: $('nDays').value, preset: $('nPreset').checked && t && t.presets[0] ? t.presets[0] : '' })
+      .then(function (r) { $('mNew').hidden = true; cred('Cliente creado', ['Usuario: ' + r.username, 'Contraseña: ' + r.password, 'Entrar en: ' + location.origin + '/login', 'Su perfil: ' + location.origin + '/p/' + r.slug]); load(); })
+      .catch(function (x) { P.toast(x.message, true); }).then(function () { b.disabled = false; });
+  });
+  $('cCopy').addEventListener('click', function () { copy($('cBox').textContent); });
+  $('cNo').addEventListener('click', function () { $('mCred').hidden = true; });
+  $('bClean').addEventListener('click', function () { P.api('POST', '/api/sa/cleanup', {}).then(function (r) { P.toast(r.purged + ' perfil(es) vencido(s) limpiado(s)'); load(); }).catch(function (x) { P.toast(x.message, true); }); });
+  $('bOut').addEventListener('click', function () { P.api('POST', '/api/auth/logout', {}).then(function () { location.href = '/login'; }); });
+  P.api('GET', '/api/auth/me').then(function (d) { if (d.role !== 'super') location.replace('/login'); else load(); });
+})();
+</script></body></html>

@@ -1,0 +1,32 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/page"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/api/page?slug=:slug"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/router?p=:path*"
+    }
+  ],
+  "functions": {
+    "api/page.js": {
+      "includeFiles": "lib/templates/**"
+    },
+    "api/router.js": {
+      "includeFiles": "lib/templates/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/cleanup",
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "outputDirectory": "public"
+}

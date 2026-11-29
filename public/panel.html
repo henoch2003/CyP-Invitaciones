@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mi perfil profesional</title>
+<link rel="stylesheet" href="/assets/panel.css">
+<style>
+header.top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
+header.top h1 { font-size: 1.25rem; margin-right: 4px; }
+.grow { flex: 1; }
+#saved { color: var(--mut); font-size: .85rem; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; max-width: 1180px; margin: 0 auto; padding: 16px; align-items: start; }
+#side { position: sticky; top: 64px; height: calc(100vh - 84px); min-height: 480px; }
+.phone { height: 100%; border: 8px solid #14263a; border-radius: 30px; overflow: hidden; background: #0A1D31; }
+.phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+.tabsm { display: none; gap: 6px; padding: 10px 16px 0; }
+.tabsm button { flex: 1; min-height: 40px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 600; cursor: pointer; }
+.tabsm button.on { background: var(--pri); color: #fff; border-color: var(--pri); }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.box > h2 { font-size: 1.05rem; margin-bottom: 4px; }
+.box > p.hint { margin: 0 0 12px; color: var(--mut); font-size: .88rem; }
+.imgf { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.imgf .th { width: 72px; height: 72px; border-radius: 12px; background: #e8edf3 center/cover no-repeat; border: 1px solid var(--line); flex: none; }
+.imgf .th.round { border-radius: 50%; }
+.imgf .th.wide { width: 120px; height: 68px; }
+.imgf .t { flex: 1; min-width: 160px; }
+.imgf .t b { display: block; font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); font-weight: 500; }
+.imgf .t small { color: var(--mut); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+details.item { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fafbfd; }
+details.item > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 9px 11px; min-height: 44px; }
+details.item > summary::-webkit-details-marker { display: none; }
+details.item > summary .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+details.item > summary .nm em { font-style: normal; color: var(--mut); font-weight: 400; }
+details.item > .body { padding: 4px 12px 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.sec { border: 1px solid #c7d2de; background: #fff; }
+details.sec > summary { background: #eef3f8; border-radius: 12px; }
+.mini { min-width: 32px; min-height: 32px; padding: 0 8px; }
+.warn { color: #8a6420; font-size: .8rem; }
+.add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.tpl { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; margin-bottom: 8px; }
+.tpl.on { border-color: var(--pri2); background: #f0f9fa; }
+.tpl b { display: block; } .tpl small { color: var(--mut); }
+.lnk { font: 600 .95rem ui-monospace, monospace; padding: 10px 12px; background: #f3f6fa; border: 1px dashed var(--pri2); border-radius: 10px; word-break: break-all; user-select: all; }
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: 1fr; }
+  .tabsm { display: flex; }
+  #side { position: static; height: 78vh; display: none; }
+  body.showprev #side { display: block; }
+  body.showprev #editor { display: none; }
+}
+</style></head>
+<body>
+<header class="top">
+  <a class="btn sm" id="bBack" href="/superadmin" hidden>← Clientes</a>
+  <h1 id="ttl">Mi perfil</h1>
+  <span class="chip" id="stChip">…</span>
+  <span id="saved"></span>
+  <span class="grow"></span>
+  <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver perfil</a>
+  <button class="btn sm" id="bCopy" type="button" hidden>Copiar link</button>
+  <button class="btn pri sm" id="bPub" type="button">Publicar</button>
+  <button class="btn sm" id="bPw" type="button">Contraseña</button>
+  <button class="btn sm" id="bOut" type="button">Salir</button>
+</header>
+<div class="tabsm"><button class="on" data-m="edit" type="button">Editar</button><button data-m="prev" type="button">Vista previa</button></div>
+<div class="wrap">
+  <main id="editor"><p>Cargando…</p></main>
+  <aside id="side"><div class="phone"><iframe id="frame" title="Vista previa de tu perfil"></iframe></div></aside>
+</div>
+
+<div class="modal" id="pwModal" hidden><div><h2>Cambiar contraseña</h2>
+  <div class="field"><label for="pwOld">Contraseña actual</label><input id="pwOld" type="password" autocomplete="current-password"></div>
+  <div class="field"><label for="pwNew">Nueva contraseña (mínimo 6)</label><input id="pwNew" type="password" autocomplete="new-password"></div>
+  <div class="inline"><button class="btn pri" id="pwGo" type="button">Guardar</button><button class="btn" id="pwNo" type="button">Cancelar</button></div></div></div>
+<div class="modal" id="pubModal" hidden><div><h2 id="pubT">¡Tu perfil está publicado!</h2>
+  <p>Este es tu link. Compártelo, ponlo en tu QR o grábalo en tu tarjeta NFC:</p>
+  <div class="lnk" id="pubLink"></div>
+  <div class="inline" style="margin-top:14px"><button class="btn pri" id="pubCopy" type="button">Copiar link</button><a class="btn" id="pubOpen" target="_blank" rel="noopener">Abrir</a><button class="btn" id="pubNo" type="button">Cerrar</button></div></div></div>
+<input type="file" id="fileIn" hidden>
+
+<script src="/assets/vendor.js"></script>
+<script src="/assets/panel.js"></script>
+<script>
+(function () {
+  var $ = P.$, esc = P.esc;
+  var Q = (location.search.match(/[?&]c=([\w]+)/) || [])[1]; Q = Q ? '?c=' + Q : '';
+  var S = { card: null, data: null, templates: [], icons: [], limits: {}, blobReady: true, role: 'client', open: {} };
+  var ICON_NAME = { linkedin: 'LinkedIn', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X (Twitter)', telegram: 'Telegram', github: 'GitHub', web: 'Sitio web', mail: 'Correo', phone: 'Teléfono', download: 'Descarga', location: 'Ubicación', calendar: 'Calendario', text: 'Letras (logo de texto)' };
+  var TYPE_NAME = { link: 'Enlace web', whatsapp: 'WhatsApp', email: 'Correo', phone: 'Llamada', file: 'Archivo PDF' };
+  var TYPE_ICON = { link: 'web', whatsapp: 'whatsapp', email: 'mail', phone: 'phone', file: 'download' };
+  var TONE_NAME = { brand: 'Con el color de la marca', plain: 'Simple' };
+  var SEC_NAME = { links: 'Lista de enlaces', highlight: 'Bloque destacado', text: 'Texto' };
+
+  // ---------- Acceso a los datos por ruta ("sections.1.items.0.title") ----------
+  function parts(p) { return String(p).split('.'); }
+  function get(p) { return parts(p).reduce(function (o, k) { return o == null ? o : o[k]; }, S.data); }
+  function set(p, v) { var a = parts(p), o = S.data; while (a.length > 1) o = o[a.shift()]; o[a[0]] = v; }
+
+  // ---------- Guardado y vista previa ----------
+  var dirty = false, saving = false, saveT = null, frameReady = false;
+  function push() { var f = $('frame'); if (frameReady && f.contentWindow) f.contentWindow.postMessage({ type: 'data', data: S.data }, location.origin); }
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'ready' && e.source === $('frame').contentWindow) { frameReady = true; push(); } });
+  function reloadFrame() { frameReady = false; $('frame').src = '/p/' + encodeURIComponent(S.card.slug) + '?preview=1&t=' + Date.now(); }
+  function changed() { dirty = true; $('saved').textContent = 'Sin guardar…'; push(); clearTimeout(saveT); saveT = setTimeout(save, 1200); }
+  function save() {
+    clearTimeout(saveT);
+    if (saving) { dirty = true; return Promise.resolve(); }
+    if (!dirty) return Promise.resolve();
+    saving = true; dirty = false; $('saved').textContent = 'Guardando…';
+    return P.api('PUT', '/api/my/card' + Q, { data: S.data }).then(function (r) {
+      S.card = r.card; head(); $('saved').textContent = dirty ? 'Sin guardar…' : 'Guardado ✓';
+    }).catch(function (e) { dirty = true; $('saved').textContent = 'No se guardó'; P.toast(e.message, true); })
+      .then(function () { saving = false; if (dirty) saveT = setTimeout(save, 600); });
+  }
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- Encabezado ----------
+  var ST = { draft: ['Borrador', ''], published: ['Publicado', 'ok'], expired: ['Vencido', 'bad'], purged: ['Finalizado', 'bad'] };
+  function pubUrl() { return location.origin + '/p/' + S.card.slug; }
+  function head() {
+    var st = S.card.status, c = ST[st] || ST.draft;
+    var vig = st === 'published' && S.card.expiresAt ? ' · vigente hasta ' + P.fmtDate(S.card.expiresAt) : '';
+    $('stChip').textContent = c[0] + vig; $('stChip').className = 'chip ' + c[1];
+    $('bPub').textContent = st === 'published' ? 'Despublicar' : 'Publicar';
+    $('bView').hidden = $('bCopy').hidden = st !== 'published'; $('bView').href = '/p/' + encodeURIComponent(S.card.slug);
+  }
+
+  // ---------- Piezas del editor ----------
+  function fld(label, path, o) {
+    o = o || {}; var v = get(path); if (v == null) v = '';
+    var inp = o.area
+      ? '<textarea data-p="' + path + '" rows="' + (o.rows || 3) + '" maxlength="' + (o.max || 600) + '" placeholder="' + esc(o.ph || '') + '">' + esc(v) + '</textarea>'
+      : '<input type="' + (o.type || 'text') + '" data-p="' + path + '" value="' + esc(v) + '" maxlength="' + (o.max || 120) + '" placeholder="' + esc(o.ph || '') + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + '>';
+    return '<div class="field"><label>' + label + '</label>' + inp + (o.hint ? '<small>' + o.hint + '</small>' : '') + '</div>';
+  }
+  function sel(label, path, opts, o) {
+    var v = get(path);
+    return '<div class="field"><label>' + label + '</label><select data-p="' + path + '"' + (o && o.r ? ' data-r' : '') + (o && o.ty ? ' data-ty' : '') + '>' +
+      opts.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>';
+  }
+  function imgf(label, path, kind, o) {
+    o = o || {}; var url = get(path);
+    return '<div class="imgf"><div class="th ' + (o.shape || '') + '" style="' + (url ? "background-image:url('" + esc(url) + "')" : '') + '"></div><div class="t"><b>' + label + '</b><small>' + (o.hint || '') + '</small><div class="acts">' +
+      '<button class="btn sm" type="button" data-act="up-img" data-p="' + path + '" data-k="' + kind + '" data-max="' + (o.max || 1400) + '">' + (url ? 'Cambiar' : 'Subir imagen') + '</button>' +
+      (url ? '<button class="btn sm bad" type="button" data-act="rm-img" data-p="' + path + '">Quitar</button>' : '') + '</div></div></div>';
+  }
+  function moveBtns(listPath, i, n) {
+    return '<button class="btn sm mini" type="button" title="Subir" data-act="mv" data-p="' + listPath + '" data-i="' + i + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button class="btn sm mini" type="button" title="Bajar" data-act="mv" data-p="' + listPath + '" data-i="' + i + '" data-d="1"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button class="btn sm mini bad" type="button" title="Quitar" data-act="del" data-p="' + listPath + '" data-i="' + i + '">✕</button>';
+  }
+  function isOpen(k) { return S.open[k] ? ' open' : ''; }
+
+  // Un "botón": acceso rápido, enlace de una lista o botón del bloque destacado
+  function itemHtml(path, it, kind, listPath, i, n) {
+    var target = it.type === 'link' ? it.url : it.type === 'whatsapp' ? it.phone : it.type === 'email' ? it.email : it.type === 'phone' ? it.tel : it.file;
+    var h = '<details class="item" data-k="' + path + '"' + isOpen(path) + '><summary><span class="chip">' + esc(TYPE_NAME[it.type] || '') + '</span><span class="nm">' + esc(it.title || '(sin título)') +
+      (it.subtitle ? ' <em>· ' + esc(it.subtitle) + '</em>' : '') + (target ? '' : ' <span class="warn">· falta completar</span>') + '</span>' +
+      (listPath ? moveBtns(listPath, i, n) : '') + '</summary><div class="body">';
+    h += '<div class="row">' + sel('Tipo', path + '.type', Object.keys(TYPE_NAME).map(function (k) { return [k, TYPE_NAME[k]]; }), { r: 1, ty: 1 }) +
+      sel('Icono', path + '.icon', S.icons.map(function (k) { return [k, ICON_NAME[k] || k]; }), { r: 1 }) + '</div>';
+    h += fld(kind === 'quick' ? 'Texto bajo el icono (corto)' : 'Título del botón', path + '.title', { max: kind === 'quick' ? 14 : 60 });
+    if (kind !== 'quick') h += fld('Texto pequeño (opcional)', path + '.subtitle', { max: 90 });
+    if (it.type === 'link') h += fld('Dirección del enlace', path + '.url', { type: 'url', mode: 'url', ph: 'https://…', max: 600, hint: 'Pega el link completo. Si escribes instagram.com/usuario se agrega https:// solo.' });
+    if (it.type === 'whatsapp') h += fld('Número con código de país', path + '.phone', { type: 'tel', mode: 'tel', ph: '51987654321', max: 18, hint: 'Solo números, sin + ni espacios.' }) + fld('Mensaje que aparece escrito (opcional)', path + '.msg', { area: 1, rows: 2, max: 240 });
+    if (it.type === 'email') h += fld('Correo', path + '.email', { type: 'email', mode: 'email', ph: 'nombre@empresa.com' });
+    if (it.type === 'phone') h += fld('Teléfono', path + '.tel', { type: 'tel', mode: 'tel', ph: '+51987654321', max: 20 });
+    if (it.type === 'file') {
+      h += '<div class="field"><label>Archivo PDF (folleto, catálogo, CV…)</label>' +
+        (it.file ? '<div class="inline"><span>📄 ' + esc(it.fileName || 'archivo.pdf') + '</span><button class="btn sm bad" type="button" data-act="rm-pdf" data-p="' + path + '">Quitar</button></div>' : '') +
+        '<div><button class="btn sm" type="button" data-act="up-pdf" data-p="' + path + '">' + (it.file ? 'Cambiar PDF' : 'Subir PDF') + '</button></div></div>';
+    }
+    if (it.icon === 'text') h += '<div class="row">' + fld('Letras del logo (1 a 3)', path + '.mono', { max: 3 }) +
+      '<div class="field"><label>Insignia de LinkedIn</label><label class="switch"><input type="checkbox" data-p="' + path + '.badge"' + (it.badge ? ' checked' : '') + '> Mostrar</label></div></div>';
+    if (kind === 'quick') h += '<div class="field"><label>Color del icono</label><div class="inline"><input type="color" data-p="' + path + '.color" value="' + esc(it.color || '#e0b02a') + '"><small>Si no lo cambias se usa el color propio de cada red.</small></div></div>';
+    if (kind === 'btn') h += sel('Estilo', path + '.tone', Object.keys(TONE_NAME).map(function (k) { return [k, TONE_NAME[k]]; }));
+    return h + '</div></details>';
+  }
+  function itemList(listPath, list, kind, max) {
+    var h = list.map(function (it, i) { return itemHtml(listPath + '.' + i, it, kind, listPath, i, list.length); }).join('');
+    h += '<div class="add"><button class="btn sm" type="button" data-act="add" data-new="item" data-p="' + listPath + '" data-max="' + max + '"' + (list.length >= max ? ' disabled' : '') + '>+ Agregar ' + (kind === 'quick' ? 'acceso' : 'botón') + '</button><small class="warn">' + list.length + ' de ' + max + '</small></div>';
+    return h;
+  }
+
+  function sectionHtml(s, i, n) {
+    var p = 'sections.' + i, h = '<details class="item sec" data-k="' + p + '"' + isOpen(p) + '><summary><span class="chip">' + SEC_NAME[s.type] + '</span><span class="nm">' + esc(s.label || s.title || '(sin título)') + '</span>' + moveBtns('sections', i, n) + '</summary><div class="body">';
+    h += fld('Título pequeño de la sección', p + '.label', { max: 50, hint: 'Aparece arriba del bloque, en letras pequeñas.' });
+    if (s.type === 'links') h += itemList(p + '.items', s.items, 'btn', S.limits.items);
+    if (s.type === 'highlight') {
+      h += fld('Título', p + '.title', { max: 140 }) + fld('Descripción', p + '.text', { area: 1, rows: 3, max: 600 });
+      h += '<div class="lbl" style="margin-bottom:6px">Filas destacadas (fechas, datos, cifras…)</div>';
+      h += (s.rows || []).map(function (r, j) {
+        return '<div class="item" style="padding:10px"><div class="row">' + fld('Dato resaltado', p + '.rows.' + j + '.big', { max: 60, ph: '18–19 mar' }) + fld('Detalle', p + '.rows.' + j + '.text', { max: 120 }) + '</div><div class="acts">' + moveBtns(p + '.rows', j, s.rows.length) + '</div></div>';
+      }).join('');
+      h += '<div class="add" style="margin-bottom:12px"><button class="btn sm" type="button" data-act="add" data-new="row" data-p="' + p + '.rows" data-max="' + S.limits.rows + '"' + (s.rows.length >= S.limits.rows ? ' disabled' : '') + '>+ Agregar fila</button></div>';
+      h += '<label class="switch" style="margin-bottom:10px"><input type="checkbox" data-act="toggle-btn" data-p="' + p + '"' + (s.button ? ' checked' : '') + '> Mostrar botón dorado</label>';
+      if (s.button) h += itemHtml(p + '.button', s.button, 'gold');
+    }
+    if (s.type === 'text') h += fld('Título', p + '.title', { max: 100 }) + fld('Texto', p + '.text', { area: 1, rows: 6, max: 1500 });
+    return h + '</div></details>';
+  }
+
+  function render() {
+    var d = S.data, tpl = S.templates.filter(function (t) { return t.id === d.tplId; })[0] || S.templates[0] || { sections: [] }, h = '';
+    h += '<section class="box"><h2>Tu perfil</h2><p class="hint">Lo primero que ve quien abre tu tarjeta.</p>' +
+      imgf('Foto de perfil', 'avatar', 'avatar', { shape: 'round', max: 700, hint: 'Cuadrada, con tu cara centrada.' }) +
+      fld('Nombre', 'name', { max: 80 }) + fld('Cargo o título', 'role', { max: 110, ph: 'Gerente de Ventas · Mi Empresa' }) + fld('Descripción corta', 'bio', { area: 1, rows: 3, max: 320 }) +
+      imgf('Imagen de portada', 'cover', 'cover', { shape: 'wide', max: 1400, hint: 'Horizontal. Se muestra arriba de tu foto.' }) + fld('Descripción de la portada (accesibilidad)', 'coverAlt', { max: 120 }) +
+      imgf('Fondo de la página', 'bg', 'bg', { max: 1600, hint: 'Se muestra borroso detrás de la tarjeta.' }) + '</section>';
+    h += '<section class="box"><h2>Accesos rápidos</h2><p class="hint">Los iconos redondos debajo de tu descripción.</p>' + itemList('quick', d.quick, 'quick', S.limits.quick) + '</section>';
+    h += '<section class="box"><h2>Secciones</h2><p class="hint">Bloques que se muestran debajo, en este orden. Puedes agregar, quitar y reordenar todo.</p>' +
+      d.sections.map(function (s, i) { return sectionHtml(s, i, d.sections.length); }).join('') +
+      '<div class="add">' + tpl.sections.map(function (t) { return '<button class="btn sm" type="button" data-act="add-sec" data-t="' + t + '"' + (d.sections.length >= S.limits.sections ? ' disabled' : '') + '>+ ' + SEC_NAME[t] + '</button>'; }).join('') + '</div></section>';
+    h += '<section class="box"><h2>Pie de página</h2><p class="hint">Texto pequeño al final. Déjalo vacío para no mostrarlo.</p><div class="row">' + fld('Texto', 'footer.text', { max: 60, ph: 'Desarrollado por' }) + fld('Nombre del enlace', 'footer.linkText', { max: 40 }) + '</div>' + fld('Dirección del enlace', 'footer.linkUrl', { type: 'url', mode: 'url', max: 600, ph: 'https://…' }) + '</section>';
+    h += '<section class="box"><h2>Al compartir el link</h2><p class="hint">Cómo se ve tu perfil cuando lo envías por WhatsApp o redes. Si lo dejas vacío se usa tu nombre, cargo y foto.</p>' +
+      fld('Título', 'share.title', { max: 70 }) + fld('Descripción', 'share.description', { area: 1, rows: 2, max: 220 }) + imgf('Imagen', 'share.imageUrl', 'og', { max: 1200, hint: 'Recomendada 1200×630.' }) + '</section>';
+    if (S.templates.length > 1) {
+      h += '<section class="box"><h2>Plantilla</h2><p class="hint">Cambia el diseño sin perder tu contenido.</p>' + S.templates.map(function (t) {
+        return '<button type="button" class="tpl' + (t.id === d.tplId ? ' on' : '') + '" data-act="tpl" data-id="' + esc(t.id) + '"><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small></button>';
+      }).join('') + '</section>';
+    }
+    $('editor').innerHTML = h;
+  }
+
+  // ---------- Eventos del editor ----------
+  var ed = $('editor');
+  ed.addEventListener('input', function (e) {
+    var t = e.target, p = t.getAttribute && t.getAttribute('data-p'); if (!p || t.getAttribute('data-act')) return;
+    set(p, t.type === 'checkbox' ? t.checked : t.value);
+    if (t.hasAttribute('data-r')) return; // los selectores re-dibujan en "change"
+    changed();
+  });
+  ed.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.hasAttribute('data-ty')) { // al cambiar el tipo, el icono sigue al tipo si aún era el de ese tipo
+      var ip = t.getAttribute('data-p').replace(/\.type$/, ''), it = get(ip), old = TYPE_ICON[it.type];
+      var next = t.value; if (it.icon === old || !it.icon) it.icon = TYPE_ICON[next]; it.type = next;
+    }
+    if (t.hasAttribute('data-r')) { keepOpenRender(); changed(); }
+  });
+  ed.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k) S.open[k] = e.target.open; }, true);
+  function keepOpenRender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
+
+  var NEW = {
+    item: function () { return { type: 'link', icon: 'web', title: '', subtitle: '', url: '', tone: 'brand' }; },
+    row: function () { return { big: '', text: '' }; },
+  };
+  var SECNEW = {
+    links: function () { return { type: 'links', label: 'Nueva sección', items: [] }; },
+    highlight: function () { return { type: 'highlight', label: 'Destacado', title: '', text: '', rows: [], button: null }; },
+    text: function () { return { type: 'text', label: 'Sobre mí', title: '', text: '' }; },
+  };
+  var pend = null;
+  ed.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.getAttribute('data-act'), p = b.getAttribute('data-p');
+    if (b.tagName === 'INPUT' && a === 'toggle-btn') { // casilla del botón dorado
+      var s = get(p); s.button = b.checked ? { type: 'file', icon: 'download', title: 'Descargar', subtitle: '', file: '', tone: 'gold' } : null;
+      if (s.button) S.open[p + '.button'] = true; keepOpenRender(); changed(); return;
+    }
+    if (b.tagName === 'INPUT') return;
+    if (a === 'add') {
+      var list = get(p), max = +b.getAttribute('data-max') || 12; if (list.length >= max) return;
+      list.push(NEW[b.getAttribute('data-new')]()); S.open[p + '.' + (list.length - 1)] = true; keepOpenRender(); changed();
+    } else if (a === 'add-sec') {
+      if (S.data.sections.length >= S.limits.sections) return;
+      var ns = SECNEW[b.getAttribute('data-t')](); ns.id = 's' + Date.now().toString(36); S.data.sections.push(ns);
+      S.open['sections.' + (S.data.sections.length - 1)] = true; keepOpenRender(); changed();
+    } else if (a === 'del') {
+      var l2 = get(p), i2 = +b.getAttribute('data-i');
+      if (!confirm('¿Quitar este elemento?')) return;
+      l2.splice(i2, 1); S.open = {}; keepOpenRender(); changed();
+    } else if (a === 'mv') {
+      var l3 = get(p), i3 = +b.getAttribute('data-i'), j = i3 + (+b.getAttribute('data-d'));
+      if (j < 0 || j >= l3.length) return; var tmp = l3[i3]; l3[i3] = l3[j]; l3[j] = tmp; S.open = {}; keepOpenRender(); changed();
+      e.preventDefault();
+    } else if (a === 'up-img' || a === 'up-pdf') {
+      if (!S.blobReady) return P.toast('Falta conectar Vercel Blob (Storage → Create → Blob) para subir archivos.', true);
+      pend = { a: a, p: p, k: b.getAttribute('data-k'), max: +b.getAttribute('data-max') || 1400, btn: b };
+      var fi = $('fileIn'); fi.accept = a === 'up-pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp,image/*'; fi.value = ''; fi.click();
+    } else if (a === 'rm-img') { set(p, ''); keepOpenRender(); changed(); }
+    else if (a === 'rm-pdf') { var it = get(p); it.file = ''; it.fileName = ''; keepOpenRender(); changed(); }
+    else if (a === 'tpl') {
+      if (S.data.tplId === b.getAttribute('data-id')) return;
+      S.data.tplId = b.getAttribute('data-id'); render(); dirty = true; save().then(reloadFrame);
+    }
+  });
+  // Los botones ↑↓✕ viven dentro de <summary>: que no abran ni cierren el bloque
+  ed.addEventListener('click', function (e) { if (e.target.closest('summary') && e.target.closest('.mini')) e.preventDefault(); }, true);
+
+  $('fileIn').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f || !pend) return; var q = pend; pend = null;
+    q.btn.disabled = true; q.btn.innerHTML = '<span class="spin"></span> Subiendo…';
+    var job;
+    if (q.a === 'up-pdf') {
+      if (f.type !== 'application/pdf') { P.toast('Elige un archivo PDF', true); return keepOpenRender(); }
+      if (f.size > 12 * 1024 * 1024) { P.toast('El PDF pesa más de 12 MB. Comprímelo e inténtalo de nuevo.', true); return keepOpenRender(); }
+      job = P.upload(f, 'file', 'p/' + S.card.id + '/file', { cid: S.card.id }).then(function (url) { var it = get(q.p); it.file = url; it.fileName = f.name.slice(0, 80); });
+    } else {
+      job = P.resizeImage(f, q.max, .85).then(function (r) { return P.upload(r.blob, q.k, 'p/' + S.card.id + '/' + q.k, { cid: S.card.id }); }).then(function (url) { set(q.p, url); });
+    }
+    job.then(function () { P.toast('Archivo subido'); changed(); }).catch(function (e) { P.toast(e.message, true); }).then(keepOpenRender);
+  });
+
+  // ---------- Botones del encabezado ----------
+  function copy(txt) {
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(function () {
+      var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { /* nada */ } t.remove();
+    }).then(function () { P.toast('Link copiado'); });
+  }
+  $('bCopy').addEventListener('click', function () { copy(pubUrl()); });
+  $('bPub').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    save().then(function () { return P.api('POST', '/api/my/' + (S.card.status === 'published' ? 'unpublish' : 'publish') + Q, {}); }).then(function (r) {
+      S.card = r.card; head();
+      if (r.card.status === 'published') { $('pubLink').textContent = pubUrl(); $('pubOpen').href = pubUrl(); $('pubModal').hidden = false; } else P.toast('Perfil despublicado: ya no es visible');
+    }).catch(function (e) { P.toast(e.message, true); }).then(function () { b.disabled = false; });
+  });
+  $('pubCopy').addEventListener('click', function () { copy(pubUrl()); });
+  $('pubNo').addEventListener('click', function () { $('pubModal').hidden = true; });
+  $('bOut').addEventListener('click', function () { P.api('POST', '/api/auth/logout', {}).then(function () { location.href = '/login'; }); });
+  $('bPw').addEventListener('click', function () { $('pwOld').value = $('pwNew').value = ''; $('pwModal').hidden = false; });
+  $('pwNo').addEventListener('click', function () { $('pwModal').hidden = true; });
+  $('pwGo').addEventListener('click', function () {
+    P.api('POST', '/api/auth/password', { old: $('pwOld').value, next: $('pwNew').value }).then(function () { $('pwModal').hidden = true; P.toast('Contraseña actualizada'); }).catch(function (e) { P.toast(e.message, true); });
+  });
+  document.querySelectorAll('.tabsm button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.tabsm button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.body.classList.toggle('showprev', b.getAttribute('data-m') === 'prev'); if (b.getAttribute('data-m') === 'prev') push();
+    });
+  });
+
+  // ---------- Inicio ----------
+  P.api('GET', '/api/my/card' + Q).then(function (r) {
+    S.card = r.card; S.data = r.card.data; S.templates = r.templates; S.icons = r.icons; S.limits = r.limits; S.blobReady = r.blobReady; S.role = r.role;
+    S.data.sections.forEach(function (s, i) { S.open['sections.' + i] = true; });
+    if (r.role === 'super') { $('bBack').hidden = false; $('bPw').hidden = true; $('bOut').hidden = true; $('ttl').textContent = 'Editando: ' + (r.user.name || 'cliente'); } else $('ttl').textContent = 'Mi perfil';
+    head(); render(); reloadFrame();
+    if (!r.blobReady) P.toast('Aún no se pueden subir imágenes: falta conectar Vercel Blob.', true);
+  }).catch(function (e) { ed.innerHTML = '<div class="note bad">' + esc(e.message) + '</div>'; });
+})();
+</script></body></html>
