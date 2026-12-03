@@ -52,6 +52,8 @@ td b { display: block; }
   <div class="field" style="margin-top:12px"><label for="eUntil">O elegir una fecha exacta</label><div class="inline"><input id="eUntil" type="date" style="width:auto"><button class="btn sm" id="eSet" type="button">Fijar</button></div></div>
   <div class="inline"><button class="btn sm" id="eInf" type="button">Quitar vencimiento</button><button class="btn sm bad" id="ePurge" type="button">Borrar archivos ahora</button><button class="btn" id="eNo" type="button">Cerrar</button></div></div></div>
 
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/qr-ui.js"></script>
 <script src="/assets/panel.js"></script>
 <script>
 (function () {
@@ -71,6 +73,7 @@ td b { display: block; }
         '<td><span class="chip ' + st[1] + '">' + st[0] + '</span></td><td>' + vence + '</td><td>' + (k ? k.views : 0) + '</td>' +
         '<td><div class="acts">' + (k ? '<a class="btn sm pri" href="/panel?c=' + k.id + '" target="_blank" rel="noopener">Editar</a>' +
           (k.status === 'published' ? '<a class="btn sm" href="/p/' + esc(k.slug) + '" target="_blank" rel="noopener">Ver</a><button class="btn sm" data-a="copy" data-id="' + c.id + '" type="button">Copiar link</button>' : '') +
+          '<button class="btn sm" data-a="qr" data-id="' + c.id + '" type="button">QR</button>' +
           '<button class="btn sm" data-a="exp" data-id="' + c.id + '" type="button">Vigencia</button>' : '') +
           '<button class="btn sm" data-a="pw" data-id="' + c.id + '" type="button">Contraseña</button>' +
           '<button class="btn sm" data-a="slug" data-id="' + c.id + '" type="button">Cambiar link</button>' +
@@ -85,6 +88,7 @@ td b { display: block; }
   $('rows').addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var c = find(b.getAttribute('data-id')), a = b.getAttribute('data-a'); if (!c) return;
     if (a === 'copy') copy(location.origin + '/p/' + c.card.slug);
+    else if (a === 'qr') PFQR.open({ url: location.origin + '/p/' + c.card.slug, name: c.card.slug, download: true });
     else if (a === 'pw') { if (!confirm('¿Generar una contraseña nueva para ' + c.name + '? La anterior dejará de servir.')) return;
       P.api('PUT', '/api/sa/clients/' + c.id, { resetPassword: true }).then(function (r) { cred('Contraseña nueva', ['Usuario: ' + c.username, 'Contraseña: ' + r.password, 'Entrar en: ' + location.origin + '/login']); }).catch(function (x) { P.toast(x.message, true); }); }
     else if (a === 'off') P.api('PUT', '/api/sa/clients/' + c.id, { disabled: !c.disabled }).then(load).catch(function (x) { P.toast(x.message, true); });

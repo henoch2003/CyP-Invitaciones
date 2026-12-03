@@ -60,6 +60,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   <span class="grow"></span>
   <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver perfil</a>
   <button class="btn sm" id="bCopy" type="button" hidden>Copiar link</button>
+  <button class="btn sm" id="bQr" type="button" hidden>Código QR</button>
   <button class="btn pri sm" id="bPub" type="button">Publicar</button>
   <button class="btn sm" id="bPw" type="button">Contraseña</button>
   <button class="btn sm" id="bOut" type="button">Salir</button>
@@ -77,10 +78,12 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 <div class="modal" id="pubModal" hidden><div><h2 id="pubT">¡Tu perfil está publicado!</h2>
   <p>Este es tu link. Compártelo, ponlo en tu QR o grábalo en tu tarjeta NFC:</p>
   <div class="lnk" id="pubLink"></div>
-  <div class="inline" style="margin-top:14px"><button class="btn pri" id="pubCopy" type="button">Copiar link</button><a class="btn" id="pubOpen" target="_blank" rel="noopener">Abrir</a><button class="btn" id="pubNo" type="button">Cerrar</button></div></div></div>
+  <div class="inline" style="margin-top:14px"><button class="btn pri" id="pubCopy" type="button">Copiar link</button><button class="btn" id="pubQr" type="button">Código QR</button><a class="btn" id="pubOpen" target="_blank" rel="noopener">Abrir</a><button class="btn" id="pubNo" type="button">Cerrar</button></div></div></div>
 <input type="file" id="fileIn" hidden>
 
 <script src="/assets/vendor.js"></script>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/qr-ui.js"></script>
 <script src="/assets/panel.js"></script>
 <script>
 (function () {
@@ -124,7 +127,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
     var vig = st === 'published' && S.card.expiresAt ? ' · vigente hasta ' + P.fmtDate(S.card.expiresAt) : '';
     $('stChip').textContent = c[0] + vig; $('stChip').className = 'chip ' + c[1];
     $('bPub').textContent = st === 'published' ? 'Despublicar' : 'Publicar';
-    $('bView').hidden = $('bCopy').hidden = st !== 'published'; $('bView').href = '/p/' + encodeURIComponent(S.card.slug);
+    $('bView').hidden = $('bCopy').hidden = $('bQr').hidden = st !== 'published'; $('bView').href = '/p/' + encodeURIComponent(S.card.slug);
   }
 
   // ---------- Piezas del editor ----------
@@ -319,6 +322,9 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
     }).catch(function (e) { P.toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $('pubCopy').addEventListener('click', function () { copy(pubUrl()); });
+  function showQr() { PFQR.open({ url: pubUrl(), name: S.card.slug, download: true }); }
+  $('bQr').addEventListener('click', showQr);
+  $('pubQr').addEventListener('click', showQr);
   $('pubNo').addEventListener('click', function () { $('pubModal').hidden = true; });
   $('bOut').addEventListener('click', function () { P.api('POST', '/api/auth/logout', {}).then(function () { location.href = '/login'; }); });
   $('bPw').addEventListener('click', function () { $('pwOld').value = $('pwNew').value = ''; $('pwModal').hidden = false; });

@@ -47,6 +47,11 @@ El mismo `render` se usa en el servidor (página pública, carga rápida) y en e
 ## 6. Vigencia y limpieza
 La vigencia empieza al publicar y dura los días que fijes (por cliente; `0` = sin vencimiento). Puedes extender, fijar fecha exacta, quitar el vencimiento o borrar los archivos al instante. Cada día (08:00 UTC) un cron borra fotos y PDF de los perfiles vencidos (los textos se conservan).
 
+## 7. QR y contacto
+- **QR**: en `/panel` (con el perfil publicado) y en `/superadmin` (botón *QR*); se descarga en PNG o SVG.
+- **Perfil público**: botones *Guardar contacto* (.vcf) y *Mostrar QR*.
+- Al **cambiar el link**, el anterior redirige al nuevo, así los QR impresos y las tarjetas NFC siguen funcionando (solo para cambios hechos desde esta versión).
+
 ## Notas
 - Probado con una base simulada: login y permisos, creación de clientes, edición (agregar/quitar/reordenar), publicación, vigencia, borrado, escapes contra XSS y enlaces `javascript:`. **La subida real a Blob, el cron y la vista en un navegador real solo se pueden probar ya desplegado.**
 - Límites de Vercel Hobby: máximo 12 funciones (aquí se usan 2).

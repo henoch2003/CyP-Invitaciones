@@ -5,6 +5,7 @@ const path = require('path');
 const profiles = require('../lib/profiles');
 const TPL = require('../lib/templates');
 const A = require('../lib/auth');
+const vcard = require('../lib/vcard');
 const { esc } = require('../lib/util');
 
 const T = {};
@@ -30,6 +31,12 @@ module.exports = async (req, res) => {
   try {
     const card = await profiles.getCardBySlug(slug);
     if (!card) return message(res, 404, 'No encontramos este perfil', 'Revisa que el link esté completo o pide uno nuevo.');
+    // Link anterior (ya impreso en un QR o grabado en NFC): lleva al link actual
+    if (card.slug !== slug && url.searchParams.get('slug')) {
+      res.setHeader('Location', '/p/' + card.slug + (url.searchParams.get('vcf') === '1' ? '?vcf=1' : ''));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(302).send('');
+    }
     const st = profiles.effectiveStatus(card);
     const s = A.session(req);
     const owner = !!s && (s.role === 'super' || s.uid === card.ownerId);
@@ -38,11 +45,19 @@ module.exports = async (req, res) => {
       if (st === 'draft') return message(res, 404, 'Muy pronto', 'Este perfil todavía no está publicado.');
       return message(res, 410, 'Perfil no disponible', 'Este perfil ya terminó su vigencia.');
     }
-    if (!preview) await profiles.addView(card.id);
-
-    const d = card.data, tpl = TPL.get(d.tplId);
     const host = req.headers['x-forwarded-host'] || req.headers.host;
     const origin = 'https://' + host;
+    if (url.searchParams.get('vcf') === '1') {
+      res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="' + card.slug + '.vcf"');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(vcard(card.data, origin + '/p/' + card.slug));
+    }
+    // No contar como visita a los robots que solo arman la vista previa del link
+    const bot = /bot|crawler|spider|facebookexternalhit|^WhatsApp|preview/i.test(req.headers['user-agent'] || '');
+    if (!preview && !bot) await profiles.addView(card.id);
+
+    const d = card.data, tpl = TPL.get(d.tplId);
     const sh = d.share || {};
     const title = sh.title || [d.name, d.role].filter(Boolean).join(' · ') || 'Perfil profesional';
     const desc = sh.description || d.bio || '';
@@ -62,10 +77,14 @@ module.exports = async (req, res) => {
     const live = preview
       ? `<script src="/api/tpl/${esc(tpl.meta.id)}.js"></script><script>window.addEventListener('message',function(e){if(e.origin!==location.origin)return;var m=e.data;if(m&&m.type==='data'){document.getElementById('app').innerHTML=window.PROFILE_TPL.render(m.data);}});parent.postMessage({type:'ready'},location.origin);</script>`
       : '';
+    // Botones comunes a todas las plantillas: guardar contacto y compartir por QR
+    const bar = `<div class="pf-bar"><a href="/p/${esc(card.slug)}?vcf=1">Guardar contacto</a><button type="button" id="pfShare">Mostrar QR</button></div>
+<style>.pf-bar{display:flex;gap:10px;max-width:440px;margin:14px auto 0}.pf-bar>*{flex:1;min-height:46px;display:grid;place-items:center;border-radius:14px;border:1px solid rgba(127,127,127,.4);background:rgba(15,39,64,.9);color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}</style>
+<script src="/assets/qrcode.js"></script><script src="/assets/qr-ui.js"></script><script>document.getElementById('pfShare').onclick=function(){PFQR.open({url:location.origin+'/p/${esc(card.slug)}'});};</script>`;
     const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="${esc(tpl.meta.themeColor)}">
 ${meta}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(tpl.meta.fontsHref)}">
-<style>${tpl.css}</style></head><body><div id="app">${tpl.render(d)}</div>${live}</body></html>`;
+<style>${tpl.css}</style></head><body><div id="app">${tpl.render(d)}</div>${bar}${live}</body></html>`;
     html(res, 200, doc);
   } catch (e) {
     console.error(e);
