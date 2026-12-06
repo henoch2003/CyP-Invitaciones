@@ -6,6 +6,10 @@
       "destination": "/api/page"
     },
     {
+      "source": "/p/:slug/carta",
+      "destination": "/api/page?slug=:slug&view=carta"
+    },
+    {
       "source": "/p/:slug",
       "destination": "/api/page?slug=:slug"
     },

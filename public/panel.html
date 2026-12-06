@@ -6,20 +6,6 @@
 <title>Mi perfil profesional</title>
 <link rel="stylesheet" href="/assets/panel.css">
 <style>
-header.top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
-header.top h1 { font-size: 1.25rem; margin-right: 4px; }
-.grow { flex: 1; }
-#saved { color: var(--mut); font-size: .85rem; }
-.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; max-width: 1180px; margin: 0 auto; padding: 16px; align-items: start; }
-#side { position: sticky; top: 64px; height: calc(100vh - 84px); min-height: 480px; }
-.phone { height: 100%; border: 8px solid #14263a; border-radius: 30px; overflow: hidden; background: #0A1D31; }
-.phone iframe { width: 100%; height: 100%; border: 0; display: block; }
-.tabsm { display: none; gap: 6px; padding: 10px 16px 0; }
-.tabsm button { flex: 1; min-height: 40px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 600; cursor: pointer; }
-.tabsm button.on { background: var(--pri); color: #fff; border-color: var(--pri); }
-.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-.box > h2 { font-size: 1.05rem; margin-bottom: 4px; }
-.box > p.hint { margin: 0 0 12px; color: var(--mut); font-size: .88rem; }
 .imgf { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .imgf .th { width: 72px; height: 72px; border-radius: 12px; background: #e8edf3 center/cover no-repeat; border: 1px solid var(--line); flex: none; }
 .imgf .th.round { border-radius: 50%; }
@@ -27,7 +13,6 @@ header.top h1 { font-size: 1.25rem; margin-right: 4px; }
 .imgf .t { flex: 1; min-width: 160px; }
 .imgf .t b { display: block; font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); font-weight: 500; }
 .imgf .t small { color: var(--mut); }
-.acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 details.item { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fafbfd; }
 details.item > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 9px 11px; min-height: 44px; }
 details.item > summary::-webkit-details-marker { display: none; }
@@ -36,34 +21,35 @@ details.item > summary .nm em { font-style: normal; color: var(--mut); font-weig
 details.item > .body { padding: 4px 12px 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 details.sec { border: 1px solid #c7d2de; background: #fff; }
 details.sec > summary { background: #eef3f8; border-radius: 12px; }
-.mini { min-width: 32px; min-height: 32px; padding: 0 8px; }
-.warn { color: #8a6420; font-size: .8rem; }
 .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .tpl { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; margin-bottom: 8px; }
 .tpl.on { border-color: var(--pri2); background: #f0f9fa; }
 .tpl b { display: block; } .tpl small { color: var(--mut); }
-.lnk { font: 600 .95rem ui-monospace, monospace; padding: 10px 12px; background: #f3f6fa; border: 1px dashed var(--pri2); border-radius: 10px; word-break: break-all; user-select: all; }
-@media (max-width: 980px) {
-  .wrap { grid-template-columns: 1fr; }
-  .tabsm { display: flex; }
-  #side { position: static; height: 78vh; display: none; }
-  body.showprev #side { display: block; }
-  body.showprev #editor { display: none; }
+.cartabox { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: linear-gradient(135deg, #fff7e0, #fff); border-color: #ecd58c; }
+.cartabox .t { flex: 1; min-width: 200px; }
+@media (max-width: 640px) {
+  details.item > summary { flex-wrap: wrap; row-gap: 4px; }
+  details.item > summary .chip { order: 5; font-size: .72rem; }
+  details.item > summary .nm { flex-basis: calc(100% - 140px); }
+  .imgf .t { min-width: 0; flex-basis: 100%; }
 }
 </style></head>
 <body>
 <header class="top">
   <a class="btn sm" id="bBack" href="/superadmin" hidden>← Clientes</a>
   <h1 id="ttl">Mi perfil</h1>
-  <span class="chip" id="stChip">…</span>
+  <span class="chip" id="stChip">…</span><span class="chip kindchip" id="kindChip" hidden></span>
   <span id="saved"></span>
   <span class="grow"></span>
-  <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver perfil</a>
-  <button class="btn sm" id="bCopy" type="button" hidden>Copiar link</button>
-  <button class="btn sm" id="bQr" type="button" hidden>Código QR</button>
-  <button class="btn pri sm" id="bPub" type="button">Publicar</button>
-  <button class="btn sm" id="bPw" type="button">Contraseña</button>
-  <button class="btn sm" id="bOut" type="button">Salir</button>
+  <div class="hacts">
+    <a class="btn sm gold" id="bCarta" hidden>Mi carta</a>
+    <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver perfil</a>
+    <button class="btn sm" id="bCopy" type="button" hidden>Copiar link</button>
+    <button class="btn sm" id="bQr" type="button" hidden>Código QR</button>
+    <button class="btn pri sm" id="bPub" type="button">Publicar</button>
+    <button class="btn sm" id="bPw" type="button">Contraseña</button>
+    <button class="btn sm" id="bOut" type="button">Salir</button>
+  </div>
 </header>
 <div class="tabsm"><button class="on" data-m="edit" type="button">Editar</button><button data-m="prev" type="button">Vista previa</button></div>
 <div class="wrap">
@@ -89,7 +75,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 (function () {
   var $ = P.$, esc = P.esc;
   var Q = (location.search.match(/[?&]c=([\w]+)/) || [])[1]; Q = Q ? '?c=' + Q : '';
-  var S = { card: null, data: null, templates: [], icons: [], limits: {}, blobReady: true, role: 'client', open: {} };
+  var S = { card: null, data: null, templates: [], icons: [], limits: {}, blobReady: true, role: 'client', open: {}, kinds: {}, themes: {}, carta: null };
   var ICON_NAME = { linkedin: 'LinkedIn', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X (Twitter)', telegram: 'Telegram', github: 'GitHub', web: 'Sitio web', mail: 'Correo', phone: 'Teléfono', download: 'Descarga', location: 'Ubicación', calendar: 'Calendario', text: 'Letras (logo de texto)' };
   var TYPE_NAME = { link: 'Enlace web', whatsapp: 'WhatsApp', email: 'Correo', phone: 'Llamada', file: 'Archivo PDF' };
   var TYPE_ICON = { link: 'web', whatsapp: 'whatsapp', email: 'mail', phone: 'phone', file: 'download' };
@@ -103,7 +89,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 
   // ---------- Guardado y vista previa ----------
   var dirty = false, saving = false, saveT = null, frameReady = false;
-  function push() { var f = $('frame'); if (frameReady && f.contentWindow) f.contentWindow.postMessage({ type: 'data', data: S.data }, location.origin); }
+  function push() { var f = $('frame'); if (frameReady && f.contentWindow) f.contentWindow.postMessage({ type: 'data', data: Object.assign({}, S.data, S.carta && S.carta.items > 0 ? { carta: S.carta } : {}) }, location.origin); }
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'ready' && e.source === $('frame').contentWindow) { frameReady = true; push(); } });
   function reloadFrame() { frameReady = false; $('frame').src = '/p/' + encodeURIComponent(S.card.slug) + '?preview=1&t=' + Date.now(); }
   function changed() { dirty = true; $('saved').textContent = 'Sin guardar…'; push(); clearTimeout(saveT); saveT = setTimeout(save, 1200); }
@@ -128,6 +114,8 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
     $('stChip').textContent = c[0] + vig; $('stChip').className = 'chip ' + c[1];
     $('bPub').textContent = st === 'published' ? 'Despublicar' : 'Publicar';
     $('bView').hidden = $('bCopy').hidden = $('bQr').hidden = st !== 'published'; $('bView').href = '/p/' + encodeURIComponent(S.card.slug);
+    var k = S.kinds[S.card.kind]; $('kindChip').hidden = !k; if (k) { $('kindChip').textContent = k.name; $('kindChip').className = 'chip kindchip ' + S.card.kind; }
+    var cm = S.card.modules && S.card.modules.catalog; $('bCarta').hidden = !cm; if (cm) { $('bCarta').href = '/carta-admin' + Q; $('bCarta').textContent = S.carta ? S.carta.title : 'Carta'; }
   }
 
   // ---------- Piezas del editor ----------
@@ -207,11 +195,21 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 
   function render() {
     var d = S.data, tpl = S.templates.filter(function (t) { return t.id === d.tplId; })[0] || S.templates[0] || { sections: [] }, h = '';
-    h += '<section class="box"><h2>Tu perfil</h2><p class="hint">Lo primero que ve quien abre tu tarjeta.</p>' +
-      imgf('Foto de perfil', 'avatar', 'avatar', { shape: 'round', max: 700, hint: 'Cuadrada, con tu cara centrada.' }) +
-      fld('Nombre', 'name', { max: 80 }) + fld('Cargo o título', 'role', { max: 110, ph: 'Gerente de Ventas · Mi Empresa' }) + fld('Descripción corta', 'bio', { area: 1, rows: 3, max: 320 }) +
+    var person = (S.card.kind || 'professional') === 'professional', cm = S.card.modules && S.card.modules.catalog;
+    if (cm) {
+      var nItems = S.carta ? S.carta.items : 0, ct = S.carta ? S.carta.title : 'Carta';
+      h += '<section class="box cartabox"><div class="t"><h2>Tu ' + esc(ct.toLowerCase()) + '</h2><p class="hint" style="margin:0">' + (nItems ? nItems + ' producto' + (nItems === 1 ? '' : 's') + '. El botón aparece en tu tarjeta cuando tu perfil está publicado.' : 'Aún no tiene productos. Cuando agregues el primero, el botón aparecerá en tu tarjeta.') + '</p></div><a class="btn pri" href="/carta-admin' + Q + '">Administrar ' + esc(ct.toLowerCase()) + '</a></section>';
+    }
+    h += '<section class="box"><h2>' + (person ? 'Tu perfil' : 'Tu negocio') + '</h2><p class="hint">Lo primero que ve quien abre tu tarjeta.</p>' +
+      imgf(person ? 'Foto de perfil' : 'Logo', 'avatar', 'avatar', { shape: 'round', max: 700, hint: person ? 'Cuadrada, con tu cara centrada.' : 'Cuadrado, con el logo centrado.' }) +
+      fld(person ? 'Nombre' : 'Nombre del negocio', 'name', { max: 80 }) + fld(person ? 'Cargo o título' : 'Rubro o frase corta', 'role', { max: 110, ph: person ? 'Gerente de Ventas · Mi Empresa' : 'Pollo a la brasa • Chifa • Delivery' }) + fld('Descripción corta', 'bio', { area: 1, rows: 3, max: 320 }) +
       imgf('Imagen de portada', 'cover', 'cover', { shape: 'wide', max: 1400, hint: 'Horizontal. Se muestra arriba de tu foto.' }) + fld('Descripción de la portada (accesibilidad)', 'coverAlt', { max: 120 }) +
       imgf('Fondo de la página', 'bg', 'bg', { max: 1600, hint: 'Se muestra borroso detrás de la tarjeta.' }) + '</section>';
+    var tk = Object.keys(S.themes), curT = S.themes[d.theme] ? d.theme : 'navy';
+    h += '<section class="box"><h2>Colores y estilo</h2><p class="hint">Elige la paleta de tu marca. Se aplica a toda la tarjeta.</p><div class="swatches">' + tk.map(function (k) {
+      var t = S.themes[k]; return '<button type="button" class="swc' + (k === curT ? ' on' : '') + '" data-act="theme" data-id="' + k + '" aria-pressed="' + (k === curT) + '"><i style="background:linear-gradient(90deg,' + t.ink + ' 0 50%,' + t.accent + ' 50%)"></i>' + esc(t.name) + '</button>';
+    }).join('') + '</div><div class="field" style="margin-top:14px"><label>Color de acento (botones y detalles)</label><div class="inline"><input type="color" data-p="accent" value="' + esc(d.accent || (S.themes[curT] || {}).accent || '#e0b02a') + '" aria-label="Color de acento"><button class="btn sm" type="button" data-act="reset-accent">Usar el de la paleta</button></div></div>' +
+      sel('Forma de los botones', 'style', [['card', 'Rectangulares'], ['pill', 'Redondeados (estilo comercial)']]) + '</section>';
     h += '<section class="box"><h2>Accesos rápidos</h2><p class="hint">Los iconos redondos debajo de tu descripción.</p>' + itemList('quick', d.quick, 'quick', S.limits.quick) + '</section>';
     h += '<section class="box"><h2>Secciones</h2><p class="hint">Bloques que se muestran debajo, en este orden. Puedes agregar, quitar y reordenar todo.</p>' +
       d.sections.map(function (s, i) { return sectionHtml(s, i, d.sections.length); }).join('') +
@@ -283,7 +281,9 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
       if (!S.blobReady) return P.toast('Falta conectar Vercel Blob (Storage → Create → Blob) para subir archivos.', true);
       pend = { a: a, p: p, k: b.getAttribute('data-k'), max: +b.getAttribute('data-max') || 1400, btn: b };
       var fi = $('fileIn'); fi.accept = a === 'up-pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp,image/*'; fi.value = ''; fi.click();
-    } else if (a === 'rm-img') { set(p, ''); keepOpenRender(); changed(); }
+    } else if (a === 'theme') { S.data.theme = b.getAttribute('data-id'); S.data.accent = ''; keepOpenRender(); changed(); }
+    else if (a === 'reset-accent') { S.data.accent = ''; keepOpenRender(); changed(); }
+    else if (a === 'rm-img') { set(p, ''); keepOpenRender(); changed(); }
     else if (a === 'rm-pdf') { var it = get(p); it.file = ''; it.fileName = ''; keepOpenRender(); changed(); }
     else if (a === 'tpl') {
       if (S.data.tplId === b.getAttribute('data-id')) return;
@@ -341,7 +341,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 
   // ---------- Inicio ----------
   P.api('GET', '/api/my/card' + Q).then(function (r) {
-    S.card = r.card; S.data = r.card.data; S.templates = r.templates; S.icons = r.icons; S.limits = r.limits; S.blobReady = r.blobReady; S.role = r.role;
+    S.card = r.card; S.data = r.card.data; S.templates = r.templates; S.icons = r.icons; S.limits = r.limits; S.blobReady = r.blobReady; S.role = r.role; S.kinds = r.kinds || {}; S.themes = r.themes || {}; S.carta = r.carta || null;
     S.data.sections.forEach(function (s, i) { S.open['sections.' + i] = true; });
     if (r.role === 'super') { $('bBack').hidden = false; $('bPw').hidden = true; $('bOut').hidden = true; $('ttl').textContent = 'Editando: ' + (r.user.name || 'cliente'); } else $('ttl').textContent = 'Mi perfil';
     head(); render(); reloadFrame();

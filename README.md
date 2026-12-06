@@ -52,6 +52,25 @@ La vigencia empieza al publicar y dura los días que fijes (por cliente; `0` = s
 - **Perfil público**: botones *Guardar contacto* (.vcf) y *Mostrar QR*.
 - Al **cambiar el link**, el anterior redirige al nuevo, así los QR impresos y las tarjetas NFC siguen funcionando (solo para cambios hechos desde esta versión).
 
+## 8. Tipos de perfil y módulo Carta (nuevo)
+
+**Tipo de perfil** (lo eliges al crear el cliente o después en *Más acciones → Tipo y módulos*):
+- **Profesional**: persona (cargo, bio, redes). Incluye "Guardar contacto".
+- **Corporativo**: empresas (logo, rubro, servicios).
+- **Comercial**: negocios (delivery, reseñas, redes y Carta). No muestra "Guardar contacto".
+
+El superadmin filtra la lista por tipo. Además cada cliente tiene colores (paletas o color propio) y estilo de tarjeta (tarjeta o píldora) en su panel.
+
+**Botón Carta (restaurantes y tiendas)**: se habilita por cliente, solo desde el superadmin (casilla "Habilitar el botón Carta"). Mientras no esté habilitado el cliente no ve nada y la API devuelve 403.
+Al habilitarlo:
+- Aparece "Administrar carta" en el panel del cliente (`/carta-admin`) y en la fila del superadmin.
+- El cliente crea secciones (Combos, Refrescos…), sube fotos, cambia precios, tamaños/tallas, etiquetas, agotado, orden, y elige modo Carta (comida) o Catálogo (tienda), tema claro/oscuro, color, lista o cuadrícula.
+- La tarjeta muestra un ícono rápido y un botón destacado "Carta" cuando hay al menos 1 producto. Página pública: `/p/<link>/carta`.
+- Carrito de compras: el cliente final arma el pedido y se envía por WhatsApp (`wa.me`) con detalle, entrega/recojo y total. Se guarda en el navegador del visitante.
+
+Datos: Redis `pf:catalogs` (id de tarjeta → carta). Fotos en Blob bajo `p/<id>/prod/` (requiere Vercel Blob conectado). Límites: 20 secciones, 200 productos, 8 opciones por producto.
+Archivos nuevos: `lib/catalog.js`, `public/carta-admin.html`, `public/assets/carta.js|css`, regla en `vercel.json` para `/p/:slug/carta`.
+
 ## Notas
 - Probado con una base simulada: login y permisos, creación de clientes, edición (agregar/quitar/reordenar), publicación, vigencia, borrado, escapes contra XSS y enlaces `javascript:`. **La subida real a Blob, el cron y la vista en un navegador real solo se pueden probar ya desplegado.**
 - Límites de Vercel Hobby: máximo 12 funciones (aquí se usan 2).
