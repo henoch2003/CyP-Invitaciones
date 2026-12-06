@@ -71,6 +71,9 @@ Al habilitarlo:
 Datos: Redis `pf:catalogs` (id de tarjeta → carta). Fotos en Blob bajo `p/<id>/prod/` (requiere Vercel Blob conectado). Límites: 20 secciones, 200 productos, 8 opciones por producto.
 Archivos nuevos: `lib/catalog.js`, `public/carta-admin.html`, `public/assets/carta.js|css`, regla en `vercel.json` para `/p/:slug/carta`.
 
+### Modelos de partida
+Al crear un cliente eliges el tipo y, opcionalmente, un **modelo de partida** (restaurante/pollería, cevichería, tienda de ropa, empresa de servicios, consultor, perfil minero). Solo cambia colores, estilo y textos de ejemplo; los modelos de carta marcan además el módulo Carta como activado. Se definen en `PRESETS` de `lib/defaults.js`.
+
 ## Notas
 - Probado con una base simulada: login y permisos, creación de clientes, edición (agregar/quitar/reordenar), publicación, vigencia, borrado, escapes contra XSS y enlaces `javascript:`. **La subida real a Blob, el cron y la vista en un navegador real solo se pueden probar ya desplegado.**
 - Límites de Vercel Hobby: máximo 12 funciones (aquí se usan 2).
