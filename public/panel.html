@@ -33,6 +33,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   details.item > summary .nm { flex-basis: calc(100% - 140px); }
   .imgf .t { min-width: 0; flex-basis: 100%; }
 }
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;border:1px solid var(--line,#d9e0ea);border-radius:12px;background:#fff;cursor:pointer;min-height:44px;font:inherit}.pcard i{display:flex;flex-direction:column;gap:5px;padding:12px 10px;border-radius:8px}.pcard u{display:block;height:9px;border-radius:3px;background:rgba(255,255,255,.85)}.pcard u.r{border-radius:99px}.pcard b{font-size:.85rem}.pcard small{color:var(--mut,#667)}
 </style></head>
 <body>
 <header class="top">
@@ -205,6 +206,11 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
       fld(person ? 'Nombre' : 'Nombre del negocio', 'name', { max: 80 }) + fld(person ? 'Cargo o título' : 'Rubro o frase corta', 'role', { max: 110, ph: person ? 'Gerente de Ventas · Mi Empresa' : 'Pollo a la brasa • Chifa • Delivery' }) + fld('Descripción corta', 'bio', { area: 1, rows: 3, max: 320 }) +
       imgf('Imagen de portada', 'cover', 'cover', { shape: 'wide', max: 1400, hint: 'Horizontal. Se muestra arriba de tu foto.' }) + fld('Descripción de la portada (accesibilidad)', 'coverAlt', { max: 120 }) +
       imgf('Fondo de la página', 'bg', 'bg', { max: 1600, hint: 'Se muestra borroso detrás de la tarjeta.' }) + '</section>';
+    var pk = (S.presets || []).filter(function (x) { return x.kind === (S.card.kind || 'professional'); }), po = (S.presets || []).filter(function (x) { return x.kind !== (S.card.kind || 'professional'); });
+    function pcard(x) { var t = S.themes[x.theme] || S.themes[x.sample.theme] || {}; return '<button type="button" class="pcard" data-act="preset" data-id="' + esc(x.id) + '"><i style="background:linear-gradient(135deg,' + esc(t.ink || '#14233a') + ',' + esc(t.panel || '#2a4a7a') + ')"><u class="' + (x.style === 'pill' ? 'r' : '') + '"></u><u class="' + (x.style === 'pill' ? 'r' : '') + '"></u></i><b>' + esc(x.label) + '</b>' + (x.carta ? '<small>Ideal para vender con Carta</small>' : '') + '</button>'; }
+    h += '<section class="box"><h2>Plantillas por rubro</h2><p class="hint">Elige la que mejor va con tu negocio. Cambia colores y forma de los botones al instante.</p><div class="pgrid">' + pk.map(pcard).join('') + '</div>' +
+      (po.length ? '<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Ver plantillas de otros rubros</summary><div class="pgrid" style="margin-top:8px">' + po.map(pcard).join('') + '</div></details>' : '') +
+      '<label class="switch" style="margin-top:12px"><input type="checkbox" id="pText"> También cargar textos y botones de ejemplo (reemplaza los actuales)</label></section>';
     var tk = Object.keys(S.themes), curT = S.themes[d.theme] ? d.theme : 'navy';
     h += '<section class="box"><h2>Colores y estilo</h2><p class="hint">Elige la paleta de tu marca. Se aplica a toda la tarjeta.</p><div class="swatches">' + tk.map(function (k) {
       var t = S.themes[k]; return '<button type="button" class="swc' + (k === curT ? ' on' : '') + '" data-act="theme" data-id="' + k + '" aria-pressed="' + (k === curT) + '"><i style="background:linear-gradient(90deg,' + t.ink + ' 0 50%,' + t.accent + ' 50%)"></i>' + esc(t.name) + '</button>';
@@ -281,6 +287,18 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
       if (!S.blobReady) return P.toast('Falta conectar Vercel Blob (Storage → Create → Blob) para subir archivos.', true);
       pend = { a: a, p: p, k: b.getAttribute('data-k'), max: +b.getAttribute('data-max') || 1400, btn: b };
       var fi = $('fileIn'); fi.accept = a === 'up-pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp,image/*'; fi.value = ''; fi.click();
+    } else if (a === 'preset') {
+      var pr = (S.presets || []).filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (!pr) return;
+      var withText = $('pText') && $('pText').checked;
+      if (withText && !confirm('Se reemplazarán tus accesos rápidos y secciones por los de la plantilla. ¿Continuar?')) return;
+      S.data.theme = pr.sample.theme; S.data.style = pr.sample.style; S.data.accent = '';
+      if (withText) {
+        var ph = ''; JSON.stringify(S.data, function (k, v) { if (!ph && k === 'phone' && v) ph = v; return v; });
+        var smp = JSON.parse(JSON.stringify(pr.sample)); S.data.quick = smp.quick; S.data.sections = smp.sections;
+        if (!S.data.role || /^Rubro|^Especialidad/.test(S.data.role)) S.data.role = smp.role;
+        if (ph) JSON.stringify(S.data, function (k, v) { if (v && typeof v === 'object' && v.type === 'whatsapp' && !v.phone) v.phone = ph; return v; });
+      }
+      keepOpenRender(); changed(); P.toast('Plantilla aplicada: ' + pr.label);
     } else if (a === 'theme') { S.data.theme = b.getAttribute('data-id'); S.data.accent = ''; keepOpenRender(); changed(); }
     else if (a === 'reset-accent') { S.data.accent = ''; keepOpenRender(); changed(); }
     else if (a === 'rm-img') { set(p, ''); keepOpenRender(); changed(); }
@@ -341,7 +359,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
 
   // ---------- Inicio ----------
   P.api('GET', '/api/my/card' + Q).then(function (r) {
-    S.card = r.card; S.data = r.card.data; S.templates = r.templates; S.icons = r.icons; S.limits = r.limits; S.blobReady = r.blobReady; S.role = r.role; S.kinds = r.kinds || {}; S.themes = r.themes || {}; S.carta = r.carta || null;
+    S.card = r.card; S.data = r.card.data; S.templates = r.templates; S.icons = r.icons; S.limits = r.limits; S.blobReady = r.blobReady; S.role = r.role; S.kinds = r.kinds || {}; S.themes = r.themes || {}; S.presets = r.presets || []; S.carta = r.carta || null;
     S.data.sections.forEach(function (s, i) { S.open['sections.' + i] = true; });
     if (r.role === 'super') { $('bBack').hidden = false; $('bPw').hidden = true; $('bOut').hidden = true; $('ttl').textContent = 'Editando: ' + (r.user.name || 'cliente'); } else $('ttl').textContent = 'Mi perfil';
     head(); render(); reloadFrame();
