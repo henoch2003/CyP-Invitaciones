@@ -33,6 +33,21 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   details.item > summary .nm { flex-basis: calc(100% - 140px); }
   .imgf .t { min-width: 0; flex-basis: 100%; }
 }
+
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:12px}
+.gcard{display:flex;flex-direction:column;gap:6px;padding:8px;border:2px solid var(--line);border-radius:16px;background:#fff}
+.gcard.on{border-color:var(--pri2);box-shadow:0 0 0 3px rgba(63,154,166,.18)}
+.gth{position:relative;width:100%;aspect-ratio:190/340;overflow:hidden;border-radius:10px;background:#e8edf3;container-type:inline-size}
+.gth iframe{position:absolute;left:0;top:0;width:440px;max-width:none;height:790px;border:0;transform-origin:0 0;transform:scale(.4318);pointer-events:none;background:#fff}
+.gcard b{font-size:.92rem}.gcard small{color:var(--mut);line-height:1.3}
+.gcard .kinds{display:flex;gap:4px;flex-wrap:wrap}
+.gcard .btn{width:100%}
+.gtabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.gtabs button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
+.gtabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+details.gal-box>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.gal-box>summary::-webkit-details-marker{display:none}
+details.gal-box>summary h2{margin:0}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;border:1px solid var(--line,#d9e0ea);border-radius:12px;background:#fff;cursor:pointer;min-height:44px;font:inherit}.pcard i{display:flex;flex-direction:column;gap:5px;padding:12px 10px;border-radius:8px}.pcard u{display:block;height:9px;border-radius:3px;background:rgba(255,255,255,.85)}.pcard u.r{border-radius:99px}.pcard b{font-size:.85rem}.pcard small{color:var(--mut,#667)}
 </style></head>
 <body>
@@ -81,7 +96,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   var TYPE_NAME = { link: 'Enlace web', whatsapp: 'WhatsApp', email: 'Correo', phone: 'Llamada', file: 'Archivo PDF' };
   var TYPE_ICON = { link: 'web', whatsapp: 'whatsapp', email: 'mail', phone: 'phone', file: 'download' };
   var TONE_NAME = { brand: 'Con el color de la marca', plain: 'Simple' };
-  var SEC_NAME = { links: 'Lista de enlaces', highlight: 'Bloque destacado', text: 'Texto' };
+  var SEC_NAME = { links: 'Lista de enlaces', highlight: 'Bloque destacado', timeline: 'Trayectoria', text: 'Texto' };
 
   // ---------- Acceso a los datos por ruta ("sections.1.items.0.title") ----------
   function parts(p) { return String(p).split('.'); }
@@ -177,58 +192,118 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   }
 
   function sectionHtml(s, i, n) {
-    var p = 'sections.' + i, h = '<details class="item sec" data-k="' + p + '"' + isOpen(p) + '><summary><span class="chip">' + SEC_NAME[s.type] + '</span><span class="nm">' + esc(s.label || s.title || '(sin título)') + '</span>' + moveBtns('sections', i, n) + '</summary><div class="body">';
+    var p = 'sections.' + i, h = '<details class="item sec" data-k="' + p + '"' + isOpen(p) + '><summary><span class="chip">' + esc(secName(s.type)) + '</span><span class="nm">' + esc(s.label || s.title || '(sin título)') + '</span>' + moveBtns('sections', i, n) + '</summary><div class="body">';
+    if (F.sections.indexOf(s.type) < 0) h += '<div class="note" style="margin-bottom:10px">La plantilla actual no muestra este bloque. Puedes dejarlo (si vuelves a otra plantilla reaparece) o quitarlo.</div>';
     h += fld('Título pequeño de la sección', p + '.label', { max: 50, hint: 'Aparece arriba del bloque, en letras pequeñas.' });
     if (s.type === 'links') h += itemList(p + '.items', s.items, 'btn', S.limits.items);
-    if (s.type === 'highlight') {
-      h += fld('Título', p + '.title', { max: 140 }) + fld('Descripción', p + '.text', { area: 1, rows: 3, max: 600 });
-      h += '<div class="lbl" style="margin-bottom:6px">Filas destacadas (fechas, datos, cifras…)</div>';
+    if (s.type === 'highlight' || s.type === 'timeline') {
+      var tl = s.type === 'timeline';
+      if (!tl) h += fld('Título', p + '.title', { max: 140 }) + fld('Descripción', p + '.text', { area: 1, rows: 3, max: 600 });
+      h += '<div class="lbl" style="margin-bottom:6px">' + (tl ? 'Hitos de tu trayectoria (del más reciente al más antiguo)' : 'Filas destacadas (fechas, datos, cifras…)') + '</div>';
       h += (s.rows || []).map(function (r, j) {
-        return '<div class="item" style="padding:10px"><div class="row">' + fld('Dato resaltado', p + '.rows.' + j + '.big', { max: 60, ph: '18–19 mar' }) + fld('Detalle', p + '.rows.' + j + '.text', { max: 120 }) + '</div><div class="acts">' + moveBtns(p + '.rows', j, s.rows.length) + '</div></div>';
+        return '<div class="item" style="padding:10px"><div class="row">' + fld(tl ? 'Cargo o hito' : 'Dato resaltado', p + '.rows.' + j + '.big', { max: 80, ph: tl ? 'Presidente · Organización' : '18–19 mar' }) + fld('Detalle', p + '.rows.' + j + '.text', { max: tl ? 140 : 120 }) + '</div><div class="acts">' + moveBtns(p + '.rows', j, s.rows.length) + '</div></div>';
       }).join('');
-      h += '<div class="add" style="margin-bottom:12px"><button class="btn sm" type="button" data-act="add" data-new="row" data-p="' + p + '.rows" data-max="' + S.limits.rows + '"' + (s.rows.length >= S.limits.rows ? ' disabled' : '') + '>+ Agregar fila</button></div>';
-      h += '<label class="switch" style="margin-bottom:10px"><input type="checkbox" data-act="toggle-btn" data-p="' + p + '"' + (s.button ? ' checked' : '') + '> Mostrar botón dorado</label>';
+      h += '<div class="add" style="margin-bottom:12px"><button class="btn sm" type="button" data-act="add" data-new="row" data-p="' + p + '.rows" data-max="' + S.limits.rows + '"' + (s.rows.length >= S.limits.rows ? ' disabled' : '') + '>+ ' + (tl ? 'Agregar hito' : 'Agregar fila') + '</button></div>';
+      h += '<label class="switch" style="margin-bottom:10px"><input type="checkbox" data-act="toggle-btn" data-p="' + p + '"' + (s.button ? ' checked' : '') + '> ' + (tl ? 'Mostrar un botón al final' : 'Mostrar botón destacado') + '</label>';
       if (s.button) h += itemHtml(p + '.button', s.button, 'gold');
     }
     if (s.type === 'text') h += fld('Título', p + '.title', { max: 100 }) + fld('Texto', p + '.text', { area: 1, rows: 6, max: 1500 });
     return h + '</div></details>';
   }
 
+  // ---------- Formulario según la plantilla ----------
+  function lab(v, d) { if (v === false) return false; if (typeof v === 'string') return { label: v }; if (v && typeof v === 'object') return v; return d === false ? false : { label: d }; }
+  function formOf(t) {
+    var f = (t && t.form) || {};
+    return { avatar: lab(f.avatar, 'Foto de perfil'), name: lab(f.name, 'Nombre'), role: lab(f.role, 'Cargo'), tagline: lab(f.tagline, false), bio: lab(f.bio, 'Descripción corta'),
+      cover: lab(f.cover, false), bg: lab(f.bg, false), chips: lab(f.chips, false), stats: lab(f.stats, false), quick: lab(f.quick, 'Accesos rápidos'),
+      sections: f.sections || (t && t.sections) || ['links', 'highlight', 'text'], sectionNames: f.sectionNames || {}, palette: !!f.palette, style: !!f.style,
+      accent: lab(f.accent, false), buttonTones: f.buttonTones === false ? null : (f.buttonTones || { brand: 'Con el color de la marca', plain: 'Simple' }) };
+  }
+  var F = formOf(null);
+  function curTpl() { return S.templates.filter(function (t) { return t.id === S.data.tplId; })[0] || S.templates[0] || { sections: [] }; }
+
+  // ---------- Galería «Plantillas listas» ----------
+  function thumbDoc(t) {
+    var data = JSON.stringify(t.sample || {}).replace(/</g, '\\u003c');
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="' + esc(t.fontsHref || '') + '"><style>html,body{overflow:hidden}</style></head><body><div id="app"></div>' +
+      '<script src="' + location.origin + '/api/tpl/' + encodeURIComponent(t.id) + '.js"><\/script><script>(function(){var D=' + data + ';' +
+      'function fill(o){if(o&&typeof o==="object"){if(o.type&&"title" in o){if(o.type==="link"&&!o.url)o.url="https://ejemplo.com";if(o.type==="whatsapp"&&!o.phone)o.phone="51999999999";if(o.type==="email"&&!o.email)o.email="correo@ejemplo.com";if(o.type==="phone"&&!o.tel)o.tel="+51999999999";if(o.type==="file"&&!o.file)o.file="https://ejemplo.com/a.pdf";}for(var k in o)fill(o[k]);}return o;}' +
+      'document.head.insertAdjacentHTML("beforeend","<style>"+PROFILE_TPL.css+"</style>");document.getElementById("app").innerHTML=PROFILE_TPL.render(fill(D));})();<\/script></body></html>';
+  }
+  function galleryHtml() {
+    var kinds = S.kinds || {}, mine = S.card.kind || 'professional', cur = S.galKind || mine, ks = Object.keys(kinds);
+    var list = S.templates.filter(function (t) { return cur === 'all' || (t.kinds || []).indexOf(cur) >= 0; });
+    list.sort(function (a, b) { return (b.id === S.data.tplId) - (a.id === S.data.tplId); });
+    var tabs = '<div class="gtabs"><button type="button" class="' + (cur === 'all' ? 'on' : '') + '" data-act="gal-kind" data-id="all">Todas</button>' +
+      ks.map(function (k) { return '<button type="button" class="' + (cur === k ? 'on' : '') + '" data-act="gal-kind" data-id="' + k + '">' + esc(kinds[k].name) + '</button>'; }).join('') + '</div>';
+    var cards = list.map(function (t) {
+      var on = t.id === S.data.tplId;
+      return '<div class="gcard' + (on ? ' on' : '') + '"><div class="gth"><iframe title="Vista de ' + esc(t.name) + '" tabindex="-1" sandbox="allow-scripts" loading="lazy" data-tid="' + esc(t.id) + '"></iframe></div>' +
+        '<b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small><div class="kinds">' + (t.kinds || []).map(function (k) { return '<span class="chip">' + esc((kinds[k] || {}).name || k) + '</span>'; }).join('') + (on ? '<span class="chip ok">En uso</span>' : '') + '</div>' +
+        '<button class="btn pri sm" type="button" data-act="tpl-full" data-id="' + esc(t.id) + '">Usar completa</button>' +
+        '<button class="btn sm" type="button" data-act="tpl-design" data-id="' + esc(t.id) + '"' + (on ? ' disabled' : '') + '>Solo diseño</button></div>';
+    }).join('');
+    return '<details class="box gal-box" data-k="gallery"' + (S.open.gallery === false ? '' : ' open') + '><summary><h2>★ Plantillas listas</h2></summary>' +
+      '<p class="note" style="margin-top:10px">Elige una plantilla y luego cámbiale lo que quieras. «Usar completa» reemplaza también los textos de ejemplo; «Solo diseño» conserva tus datos y textos. El formulario de abajo cambia según la plantilla.</p>' +
+      tabs + (cards ? '<div class="gal">' + cards + '</div>' : '<p class="hint">No hay plantillas de este rubro todavía.</p>') + '</details>';
+  }
+  function paintThumbs() {
+    var byId = {}; S.templates.forEach(function (t) { byId[t.id] = t; });
+    document.querySelectorAll('.gth iframe').forEach(function (f) {
+      var t = byId[f.getAttribute('data-tid')]; if (!t || f.getAttribute('data-ok')) return;
+      f.setAttribute('data-ok', '1'); var w = f.parentNode.clientWidth || 190; f.style.transform = 'scale(' + (w / 440) + ')'; f.srcdoc = thumbDoc(t);
+    });
+  }
+
+  function chipsBox() {
+    var l = S.data.chips || (S.data.chips = []), max = S.limits.chips || 8;
+    return '<section class="box"><h2>' + esc(F.chips.label) + '</h2>' + (F.chips.hint ? '<p class="hint">' + esc(F.chips.hint) + '</p>' : '') +
+      l.map(function (c, i) { return '<div class="inline" style="margin-bottom:8px"><div class="field" style="flex:1;margin:0"><input type="text" data-p="chips.' + i + '" value="' + esc(c) + '" maxlength="30" placeholder="Ej.: Calvicie"></div>' + '<button class="btn sm mini bad" type="button" title="Quitar" data-act="del" data-p="chips" data-i="' + i + '">✕</button></div>'; }).join('') +
+      '<div class="add"><button class="btn sm" type="button" data-act="add" data-new="chip" data-p="chips" data-max="' + max + '"' + (l.length >= max ? ' disabled' : '') + '>+ Agregar etiqueta</button><small class="warn">' + l.length + ' de ' + max + '</small></div></section>';
+  }
+  function statsBox() {
+    var l = S.data.stats || (S.data.stats = []), max = F.stats.max || S.limits.stats || 4;
+    return '<section class="box"><h2>' + esc(F.stats.label) + '</h2>' + (F.stats.hint ? '<p class="hint">' + esc(F.stats.hint) + '</p>' : '') +
+      l.map(function (r, i) { return '<div class="item" style="padding:10px;margin-bottom:8px"><div class="row">' + fld('Número o dato', 'stats.' + i + '.big', { max: 12, ph: '58' }) + fld('Qué significa', 'stats.' + i + '.text', { max: 60, ph: 'miembros activos' }) + '</div><div class="acts">' + moveBtns('stats', i, l.length) + '</div></div>'; }).join('') +
+      '<div class="add"><button class="btn sm" type="button" data-act="add" data-new="stat" data-p="stats" data-max="' + max + '"' + (l.length >= max ? ' disabled' : '') + '>+ Agregar cifra</button><small class="warn">' + l.length + ' de ' + max + '</small></div></section>';
+  }
+
   function render() {
-    var d = S.data, tpl = S.templates.filter(function (t) { return t.id === d.tplId; })[0] || S.templates[0] || { sections: [] }, h = '';
-    var person = (S.card.kind || 'professional') === 'professional', cm = S.card.modules && S.card.modules.catalog;
+    var d = S.data, tpl = curTpl(), h = ''; F = formOf(tpl); TONE_NAME = F.buttonTones || { brand: 'Normal' };
+    var cm = S.card.modules && S.card.modules.catalog;
     if (cm) {
       var nItems = S.carta ? S.carta.items : 0, ct = S.carta ? S.carta.title : 'Carta';
       h += '<section class="box cartabox"><div class="t"><h2>Tu ' + esc(ct.toLowerCase()) + '</h2><p class="hint" style="margin:0">' + (nItems ? nItems + ' producto' + (nItems === 1 ? '' : 's') + '. El botón aparece en tu tarjeta cuando tu perfil está publicado.' : 'Aún no tiene productos. Cuando agregues el primero, el botón aparecerá en tu tarjeta.') + '</p></div><a class="btn pri" href="/carta-admin' + Q + '">Administrar ' + esc(ct.toLowerCase()) + '</a></section>';
     }
-    h += '<section class="box"><h2>' + (person ? 'Tu perfil' : 'Tu negocio') + '</h2><p class="hint">Lo primero que ve quien abre tu tarjeta.</p>' +
-      imgf(person ? 'Foto de perfil' : 'Logo', 'avatar', 'avatar', { shape: 'round', max: 700, hint: person ? 'Cuadrada, con tu cara centrada.' : 'Cuadrado, con el logo centrado.' }) +
-      fld(person ? 'Nombre' : 'Nombre del negocio', 'name', { max: 80 }) + fld(person ? 'Cargo o título' : 'Rubro o frase corta', 'role', { max: 110, ph: person ? 'Gerente de Ventas · Mi Empresa' : 'Pollo a la brasa • Chifa • Delivery' }) + fld('Descripción corta', 'bio', { area: 1, rows: 3, max: 320 }) +
-      imgf('Imagen de portada', 'cover', 'cover', { shape: 'wide', max: 1400, hint: 'Horizontal. Se muestra arriba de tu foto.' }) + fld('Descripción de la portada (accesibilidad)', 'coverAlt', { max: 120 }) +
-      imgf('Fondo de la página', 'bg', 'bg', { max: 1600, hint: 'Se muestra borroso detrás de la tarjeta.' }) + '</section>';
-    var pk = (S.presets || []).filter(function (x) { return x.kind === (S.card.kind || 'professional'); }), po = (S.presets || []).filter(function (x) { return x.kind !== (S.card.kind || 'professional'); });
-    function pcard(x) { var t = S.themes[x.theme] || S.themes[x.sample.theme] || {}; return '<button type="button" class="pcard" data-act="preset" data-id="' + esc(x.id) + '"><i style="background:linear-gradient(135deg,' + esc(t.ink || '#14233a') + ',' + esc(t.panel || '#2a4a7a') + ')"><u class="' + (x.style === 'pill' ? 'r' : '') + '"></u><u class="' + (x.style === 'pill' ? 'r' : '') + '"></u></i><b>' + esc(x.label) + '</b>' + (x.carta ? '<small>Ideal para vender con Carta</small>' : '') + '</button>'; }
-    h += '<section class="box"><h2>Plantillas por rubro</h2><p class="hint">Elige la que mejor va con tu negocio. Cambia colores y forma de los botones al instante.</p><div class="pgrid">' + pk.map(pcard).join('') + '</div>' +
-      (po.length ? '<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Ver plantillas de otros rubros</summary><div class="pgrid" style="margin-top:8px">' + po.map(pcard).join('') + '</div></details>' : '') +
-      '<label class="switch" style="margin-top:12px"><input type="checkbox" id="pText"> También cargar textos y botones de ejemplo (reemplaza los actuales)</label></section>';
-    var tk = Object.keys(S.themes), curT = S.themes[d.theme] ? d.theme : 'navy';
-    h += '<section class="box"><h2>Colores y estilo</h2><p class="hint">Elige la paleta de tu marca. Se aplica a toda la tarjeta.</p><div class="swatches">' + tk.map(function (k) {
-      var t = S.themes[k]; return '<button type="button" class="swc' + (k === curT ? ' on' : '') + '" data-act="theme" data-id="' + k + '" aria-pressed="' + (k === curT) + '"><i style="background:linear-gradient(90deg,' + t.ink + ' 0 50%,' + t.accent + ' 50%)"></i>' + esc(t.name) + '</button>';
-    }).join('') + '</div><div class="field" style="margin-top:14px"><label>Color de acento (botones y detalles)</label><div class="inline"><input type="color" data-p="accent" value="' + esc(d.accent || (S.themes[curT] || {}).accent || '#e0b02a') + '" aria-label="Color de acento"><button class="btn sm" type="button" data-act="reset-accent">Usar el de la paleta</button></div></div>' +
-      sel('Forma de los botones', 'style', [['card', 'Rectangulares'], ['pill', 'Redondeados (estilo comercial)']]) + '</section>';
-    h += '<section class="box"><h2>Accesos rápidos</h2><p class="hint">Los iconos redondos debajo de tu descripción.</p>' + itemList('quick', d.quick, 'quick', S.limits.quick) + '</section>';
+    h += galleryHtml();
+    h += '<section class="box"><h2>Tu perfil</h2><p class="hint">Lo primero que ve quien abre tu tarjeta. Esta plantilla muestra: ' + esc(tpl.name) + '.</p>' +
+      (F.avatar ? imgf(F.avatar.label, 'avatar', 'avatar', { shape: 'round', max: 700, hint: F.avatar.hint || '' }) : '') +
+      (F.name ? fld(F.name.label, 'name', { max: 80 }) : '') + (F.role ? fld(F.role.label, 'role', { max: 110, ph: F.role.ph || '' }) : '') +
+      (F.tagline ? fld(F.tagline.label, 'tagline', { max: 80, ph: F.tagline.ph || '' }) : '') + (F.bio ? fld(F.bio.label, 'bio', { area: 1, rows: 3, max: F.bio.max || 320 }) : '') +
+      (F.cover ? imgf(F.cover.label, 'cover', 'cover', { shape: F.cover.shape || 'wide', max: F.cover.shape === 'round' ? 500 : 1400, hint: F.cover.hint || '' }) : '') +
+      (F.bg ? imgf(F.bg.label, 'bg', 'bg', { max: 1600, hint: F.bg.hint || '' }) : '') + '</section>';
+    if (F.chips) h += chipsBox();
+    if (F.stats) h += statsBox();
+    if (F.palette) {
+      var tk = Object.keys(S.themes), curT = S.themes[d.theme] ? d.theme : 'navy';
+      h += '<section class="box"><h2>Colores y estilo</h2><p class="hint">Elige la paleta de tu marca. Se aplica a toda la tarjeta.</p><div class="swatches">' + tk.map(function (k) {
+        var t = S.themes[k]; return '<button type="button" class="swc' + (k === curT ? ' on' : '') + '" data-act="theme" data-id="' + k + '" aria-pressed="' + (k === curT) + '"><i style="background:linear-gradient(90deg,' + t.ink + ' 0 50%,' + t.accent + ' 50%)"></i>' + esc(t.name) + '</button>';
+      }).join('') + '</div>' + accentField(curT) + (F.style ? sel('Forma de los botones', 'style', [['card', 'Rectangulares'], ['pill', 'Redondeados (estilo comercial)']]) : '') + '</section>';
+    } else if (F.accent) h += '<section class="box"><h2>Color</h2><p class="hint">Esta plantilla tiene su paleta propia; aquí solo cambias un color.</p>' + accentField('') + '</section>';
+    if (F.quick) h += '<section class="box"><h2>' + esc(F.quick.label) + '</h2><p class="hint">' + esc(F.quick.hint || 'Los iconos redondos debajo de tu descripción.') + '</p>' + itemList('quick', d.quick, 'quick', S.limits.quick) + '</section>';
     h += '<section class="box"><h2>Secciones</h2><p class="hint">Bloques que se muestran debajo, en este orden. Puedes agregar, quitar y reordenar todo.</p>' +
       d.sections.map(function (s, i) { return sectionHtml(s, i, d.sections.length); }).join('') +
-      '<div class="add">' + tpl.sections.map(function (t) { return '<button class="btn sm" type="button" data-act="add-sec" data-t="' + t + '"' + (d.sections.length >= S.limits.sections ? ' disabled' : '') + '>+ ' + SEC_NAME[t] + '</button>'; }).join('') + '</div></section>';
+      '<div class="add">' + F.sections.map(function (t) { return '<button class="btn sm" type="button" data-act="add-sec" data-t="' + t + '"' + (d.sections.length >= S.limits.sections ? ' disabled' : '') + '>+ ' + esc(secName(t)) + '</button>'; }).join('') + '</div></section>';
     h += '<section class="box"><h2>Pie de página</h2><p class="hint">Texto pequeño al final. Déjalo vacío para no mostrarlo.</p><div class="row">' + fld('Texto', 'footer.text', { max: 60, ph: 'Desarrollado por' }) + fld('Nombre del enlace', 'footer.linkText', { max: 40 }) + '</div>' + fld('Dirección del enlace', 'footer.linkUrl', { type: 'url', mode: 'url', max: 600, ph: 'https://…' }) + '</section>';
     h += '<section class="box"><h2>Al compartir el link</h2><p class="hint">Cómo se ve tu perfil cuando lo envías por WhatsApp o redes. Si lo dejas vacío se usa tu nombre, cargo y foto.</p>' +
       fld('Título', 'share.title', { max: 70 }) + fld('Descripción', 'share.description', { area: 1, rows: 2, max: 220 }) + imgf('Imagen', 'share.imageUrl', 'og', { max: 1200, hint: 'Recomendada 1200×630.' }) + '</section>';
-    if (S.templates.length > 1) {
-      h += '<section class="box"><h2>Plantilla</h2><p class="hint">Cambia el diseño sin perder tu contenido.</p>' + S.templates.map(function (t) {
-        return '<button type="button" class="tpl' + (t.id === d.tplId ? ' on' : '') + '" data-act="tpl" data-id="' + esc(t.id) + '"><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small></button>';
-      }).join('') + '</section>';
-    }
-    $('editor').innerHTML = h;
+    $('editor').innerHTML = h; paintThumbs();
+  }
+  function secName(t) { return F.sectionNames[t] || SEC_NAME[t] || t; }
+  function accentField(curT) {
+    var def = (F.accent && F.accent.def) || (S.themes[curT] || {}).accent || '#e0b02a';
+    return '<div class="field" style="margin-top:14px"><label>' + esc((F.accent && F.accent.label) || 'Color de acento (botones y detalles)') + '</label><div class="inline"><input type="color" data-p="accent" value="' + esc(S.data.accent || def) + '" aria-label="Color de acento"><button class="btn sm" type="button" data-act="reset-accent">Usar el original</button></div></div>';
   }
 
   // ---------- Eventos del editor ----------
@@ -253,10 +328,13 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
   var NEW = {
     item: function () { return { type: 'link', icon: 'web', title: '', subtitle: '', url: '', tone: 'brand' }; },
     row: function () { return { big: '', text: '' }; },
+    chip: function () { return ''; },
+    stat: function () { return { big: '', text: '' }; },
   };
   var SECNEW = {
     links: function () { return { type: 'links', label: 'Nueva sección', items: [] }; },
     highlight: function () { return { type: 'highlight', label: 'Destacado', title: '', text: '', rows: [], button: null }; },
+    timeline: function () { return { type: 'timeline', label: 'Trayectoria', rows: [], button: null }; },
     text: function () { return { type: 'text', label: 'Sobre mí', title: '', text: '' }; },
   };
   var pend = null;
@@ -264,7 +342,7 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), p = b.getAttribute('data-p');
     if (b.tagName === 'INPUT' && a === 'toggle-btn') { // casilla del botón dorado
-      var s = get(p); s.button = b.checked ? { type: 'file', icon: 'download', title: 'Descargar', subtitle: '', file: '', tone: 'gold' } : null;
+      var s = get(p); s.button = b.checked ? (s.type === 'timeline' ? { type: 'link', icon: 'web', title: 'Ver más', subtitle: '', url: '', tone: 'brand' } : { type: 'file', icon: 'download', title: 'Descargar', subtitle: '', file: '', tone: 'gold' }) : null;
       if (s.button) S.open[p + '.button'] = true; keepOpenRender(); changed(); return;
     }
     if (b.tagName === 'INPUT') return;
@@ -287,26 +365,24 @@ details.sec > summary { background: #eef3f8; border-radius: 12px; }
       if (!S.blobReady) return P.toast('Falta conectar Vercel Blob (Storage → Create → Blob) para subir archivos.', true);
       pend = { a: a, p: p, k: b.getAttribute('data-k'), max: +b.getAttribute('data-max') || 1400, btn: b };
       var fi = $('fileIn'); fi.accept = a === 'up-pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp,image/*'; fi.value = ''; fi.click();
-    } else if (a === 'preset') {
-      var pr = (S.presets || []).filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (!pr) return;
-      var withText = $('pText') && $('pText').checked;
-      if (withText && !confirm('Se reemplazarán tus accesos rápidos y secciones por los de la plantilla. ¿Continuar?')) return;
-      S.data.theme = pr.sample.theme; S.data.style = pr.sample.style; S.data.accent = '';
-      if (withText) {
-        var ph = ''; JSON.stringify(S.data, function (k, v) { if (!ph && k === 'phone' && v) ph = v; return v; });
-        var smp = JSON.parse(JSON.stringify(pr.sample)); S.data.quick = smp.quick; S.data.sections = smp.sections;
-        if (!S.data.role || /^Rubro|^Especialidad/.test(S.data.role)) S.data.role = smp.role;
-        if (ph) JSON.stringify(S.data, function (k, v) { if (v && typeof v === 'object' && v.type === 'whatsapp' && !v.phone) v.phone = ph; return v; });
-      }
-      keepOpenRender(); changed(); P.toast('Plantilla aplicada: ' + pr.label);
+    } else if (a === 'gal-kind') { S.galKind = b.getAttribute('data-id'); keepOpenRender();
+    } else if (a === 'tpl-design') {
+      if (S.data.tplId === b.getAttribute('data-id')) return;
+      S.data.tplId = b.getAttribute('data-id'); S.data.accent = ''; keepOpenRender(); dirty = true; $('saved').textContent = 'Guardando…'; save().then(reloadFrame); P.toast('Diseño cambiado: tus datos se conservaron');
+    } else if (a === 'tpl-full') {
+      var tp = S.templates.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (!tp) return;
+      if (!confirm('Se reemplazarán tus textos, accesos y secciones por los de ejemplo de «' + tp.name + '». Tus fotos y archivos se conservan. ¿Continuar?')) return;
+      var ph = ''; JSON.stringify(S.data, function (k, v) { if (!ph && k === 'phone' && v) ph = v; return v; });
+      var smp = JSON.parse(JSON.stringify(tp.sample || {}));
+      ['name', 'role', 'tagline', 'bio', 'chips', 'stats', 'quick', 'sections'].forEach(function (k) { if (smp[k] != null) S.data[k] = smp[k]; });
+      if (smp.theme) S.data.theme = smp.theme; if (smp.style) S.data.style = smp.style; S.data.accent = ''; S.data.tplId = tp.id;
+      if (ph) JSON.stringify(S.data, function (k, v) { if (v && typeof v === 'object' && v.type === 'whatsapp' && !v.phone) v.phone = ph; return v; });
+      S.open = {}; S.data.sections.forEach(function (x, i) { S.open['sections.' + i] = true; });
+      keepOpenRender(); dirty = true; $('saved').textContent = 'Guardando…'; save().then(reloadFrame); P.toast('Plantilla aplicada: ' + tp.name);
     } else if (a === 'theme') { S.data.theme = b.getAttribute('data-id'); S.data.accent = ''; keepOpenRender(); changed(); }
     else if (a === 'reset-accent') { S.data.accent = ''; keepOpenRender(); changed(); }
     else if (a === 'rm-img') { set(p, ''); keepOpenRender(); changed(); }
     else if (a === 'rm-pdf') { var it = get(p); it.file = ''; it.fileName = ''; keepOpenRender(); changed(); }
-    else if (a === 'tpl') {
-      if (S.data.tplId === b.getAttribute('data-id')) return;
-      S.data.tplId = b.getAttribute('data-id'); render(); dirty = true; save().then(reloadFrame);
-    }
   });
   // Los botones ↑↓✕ viven dentro de <summary>: que no abran ni cierren el bloque
   ed.addEventListener('click', function (e) { if (e.target.closest('summary') && e.target.closest('.mini')) e.preventDefault(); }, true);

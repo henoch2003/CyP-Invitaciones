@@ -165,7 +165,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-
   });
 
   $('bNew').addEventListener('click', function () {
-    $('nTpl').innerHTML = S.templates.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('');
+    $('nTpl').innerHTML = S.templates.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + ((t.kinds || []).length ? ' — ' + t.kinds.map(function (k) { return (S.kinds[k] || {}).name || k; }).join(', ') : '') + '</option>'; }).join('');
     ['nName', 'nUser', 'nPass', 'nSlug'].forEach(function (i) { $(i).value = ''; }); $('nDays').value = 365; $('nCatalog').checked = false; kindRadios('nKinds', 'nk', 'professional'); tplChange(); $('mNew').hidden = false; $('nName').focus();
   });
   function tplChange() {
