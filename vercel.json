@@ -10,6 +10,10 @@
       "destination": "/api/page?slug=:slug&view=carta"
     },
     {
+      "source": "/p/:slug/reservas",
+      "destination": "/api/page?slug=:slug&view=reservas"
+    },
+    {
       "source": "/p/:slug",
       "destination": "/api/page?slug=:slug"
     },

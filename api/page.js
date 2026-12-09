@@ -8,6 +8,7 @@ const A = require('../lib/auth');
 const vcard = require('../lib/vcard');
 const { esc } = require('../lib/util');
 const CAT = require('../lib/catalog');
+const BK = require('../lib/booking');
 
 const T = {};
 function file(name) {
@@ -55,6 +56,29 @@ ${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:car
   html(res, 200, doc);
 }
 
+// Página pública de Reservas: /p/<link>/reservas. Datos incrustados; reservas.js arma el paso a paso en el navegador.
+async function reservasPage(req, res, card, origin, preview) {
+  if (!card.modules || !card.modules.booking) return message(res, 404, 'No encontramos esta página', 'Este perfil no tiene reservas.');
+  const cfg = await profiles.getBooking(card.id);
+  if (!preview && !BK.ready(cfg)) return message(res, 404, 'Muy pronto', 'Las reservas todavía no están listas.');
+  const d = card.data, view = BK.publicView(cfg || BK.defaultConfig());
+  const bot = /bot|crawler|spider|facebookexternalhit|^WhatsApp|preview/i.test(req.headers['user-agent'] || '');
+  if (!preview && !bot) await profiles.addView(card.id);
+  const title = view.title + ' · ' + d.name, desc = view.subtitle || '', img = d.avatar || d.cover || '';
+  const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="${esc(view.color)}"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}">` : ''}
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}">${desc ? `<meta property="og:description" content="${esc(desc)}">` : ''}<meta property="og:url" content="${esc(origin + '/p/' + card.slug + '/reservas')}">
+${img ? `<meta property="og:image" content="${esc(img)}">` : ''}${preview ? '<meta name="robots" content="noindex,nofollow">' : ''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<link rel="stylesheet" href="/assets/reservas.css?v=1"></head><body>
+<div id="app"><p style="padding:40px 20px;text-align:center;font:16px system-ui,sans-serif;color:#666">Cargando…</p></div>
+<noscript><p style="padding:20px;text-align:center">Activa JavaScript para reservar.</p></noscript>
+<script id="rdata" type="application/json">${jsonForHtml({ cfg: view, brand: { name: d.name, avatar: d.avatar || '', slug: card.slug }, preview, ready: BK.ready(cfg) })}</script>
+<script src="/assets/reservas.js?v=1"></script></body></html>`;
+  html(res, 200, doc);
+}
+
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://x');
   let slug = (url.searchParams.get('slug') || '').toLowerCase();
@@ -67,7 +91,7 @@ module.exports = async (req, res) => {
     if (!card) return message(res, 404, 'No encontramos este perfil', 'Revisa que el link esté completo o pide uno nuevo.');
     // Link anterior (ya impreso en un QR o grabado en NFC): lleva al link actual
     if (card.slug !== slug && url.searchParams.get('slug')) {
-      res.setHeader('Location', '/p/' + card.slug + (view === 'carta' ? '/carta' : '') + (url.searchParams.get('vcf') === '1' ? '?vcf=1' : ''));
+      res.setHeader('Location', '/p/' + card.slug + (view === 'carta' ? '/carta' : view === 'reservas' ? '/reservas' : '') + (url.searchParams.get('vcf') === '1' ? '?vcf=1' : ''));
       res.setHeader('Cache-Control', 'no-store');
       return res.status(302).send('');
     }
@@ -82,6 +106,7 @@ module.exports = async (req, res) => {
     const host = req.headers['x-forwarded-host'] || req.headers.host;
     const origin = 'https://' + host;
     if (view === 'carta') return cartaPage(req, res, card, origin, preview);
+    if (view === 'reservas') return reservasPage(req, res, card, origin, preview);
     if (url.searchParams.get('vcf') === '1') {
       res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="' + card.slug + '.vcf"');
@@ -97,6 +122,11 @@ module.exports = async (req, res) => {
     if (card.modules && card.modules.catalog) {
       const cat = await profiles.getCatalog(card.id);
       if (cat && CAT.countItems(cat) > 0) d.carta = { title: cat.title, subtitle: cat.subtitle, icon: CAT.MODE_TEXT[cat.mode].icon, url: '/p/' + card.slug + '/carta' };
+    }
+    // Botón "Reservar": solo si el módulo está habilitado y el negocio ya configuró su WhatsApp, local y profesional
+    if (card.modules && card.modules.booking) {
+      const bc = await profiles.getBooking(card.id);
+      if (bc && BK.ready(bc)) d.reservas = { title: bc.title, subtitle: bc.subtitle, icon: 'calendar', url: '/p/' + card.slug + '/reservas' };
     }
     const sh = d.share || {};
     const title = sh.title || [d.name, d.role].filter(Boolean).join(' · ') || 'Perfil profesional';

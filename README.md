@@ -77,3 +77,8 @@ Al crear un cliente eliges el tipo y, opcionalmente, un **modelo de partida** (r
 ## Notas
 - Probado con una base simulada: login y permisos, creación de clientes, edición (agregar/quitar/reordenar), publicación, vigencia, borrado, escapes contra XSS y enlaces `javascript:`. **La subida real a Blob, el cron y la vista en un navegador real solo se pueden probar ya desplegado.**
 - Límites de Vercel Hobby: máximo 12 funciones (aquí se usan 2).
+
+## Plantillas y módulo de reservas
+- Plantillas (lib/templates/): nfc-minero, uni-azul, estudio-cafe (profesionales), lavanda-app (corporativa), link-marino y rojo-pollo (comerciales). Cada una declara en meta.form los campos de su formulario.
+- Galería «Plantillas listas» en el panel: «Usar completa» / «Solo diseño», con pestañas por rubro.
+- Reservas (módulo que se activa en el superadmin): /reservas-admin configura locales, barberos, servicios, horarios y días cerrados; la página pública es /p/<link>/reservas. Guarda la reserva por fecha (evita cruces) y abre el WhatsApp del negocio con el mensaje armado.

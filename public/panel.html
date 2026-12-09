@@ -59,6 +59,7 @@ details.gal-box>summary h2{margin:0}
   <span class="grow"></span>
   <div class="hacts">
     <a class="btn sm gold" id="bCarta" hidden>Mi carta</a>
+    <a class="btn sm gold" id="bReservas" hidden>Mis reservas</a>
     <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver perfil</a>
     <button class="btn sm" id="bCopy" type="button" hidden>Copiar link</button>
     <button class="btn sm" id="bQr" type="button" hidden>Código QR</button>
@@ -131,7 +132,7 @@ details.gal-box>summary h2{margin:0}
     $('bPub').textContent = st === 'published' ? 'Despublicar' : 'Publicar';
     $('bView').hidden = $('bCopy').hidden = $('bQr').hidden = st !== 'published'; $('bView').href = '/p/' + encodeURIComponent(S.card.slug);
     var k = S.kinds[S.card.kind]; $('kindChip').hidden = !k; if (k) { $('kindChip').textContent = k.name; $('kindChip').className = 'chip kindchip ' + S.card.kind; }
-    var cm = S.card.modules && S.card.modules.catalog; $('bCarta').hidden = !cm; if (cm) { $('bCarta').href = '/carta-admin' + Q; $('bCarta').textContent = S.carta ? S.carta.title : 'Carta'; }
+    var cm = S.card.modules && S.card.modules.catalog; var bm = S.card.modules && S.card.modules.booking; $('bReservas').hidden = !bm; if (bm) $('bReservas').href = '/reservas-admin' + Q; $('bCarta').hidden = !cm; if (cm) { $('bCarta').href = '/carta-admin' + Q; $('bCarta').textContent = S.carta ? S.carta.title : 'Carta'; }
   }
 
   // ---------- Piezas del editor ----------
@@ -276,6 +277,7 @@ details.gal-box>summary h2{margin:0}
       var nItems = S.carta ? S.carta.items : 0, ct = S.carta ? S.carta.title : 'Carta';
       h += '<section class="box cartabox"><div class="t"><h2>Tu ' + esc(ct.toLowerCase()) + '</h2><p class="hint" style="margin:0">' + (nItems ? nItems + ' producto' + (nItems === 1 ? '' : 's') + '. El botón aparece en tu tarjeta cuando tu perfil está publicado.' : 'Aún no tiene productos. Cuando agregues el primero, el botón aparecerá en tu tarjeta.') + '</p></div><a class="btn pri" href="/carta-admin' + Q + '">Administrar ' + esc(ct.toLowerCase()) + '</a></section>';
     }
+    if (S.card.modules && S.card.modules.booking) h += '<section class="box cartabox"><div class="t"><h2>Tus reservas</h2><p class="hint" style="margin:0">Tus clientes eligen local, ' + esc((S.card.kind === 'commercial' ? 'atiende' : 'profesional')) + ', fecha y hora, y la reserva te llega por WhatsApp. El botón aparece en tu tarjeta cuando configures tu WhatsApp, un local y a quien atiende.</p></div><a class="btn pri" href="/reservas-admin' + Q + '">Configurar y ver reservas</a></section>';
     h += galleryHtml();
     h += '<section class="box"><h2>Tu perfil</h2><p class="hint">Lo primero que ve quien abre tu tarjeta. Esta plantilla muestra: ' + esc(tpl.name) + '.</p>' +
       (F.avatar ? imgf(F.avatar.label, 'avatar', 'avatar', { shape: 'round', max: 700, hint: F.avatar.hint || '' }) : '') +

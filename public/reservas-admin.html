@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Administrar reservas</title>
+<link rel="stylesheet" href="/assets/panel.css">
+<style>
+.tabs{display:flex;gap:6px;padding:4px;border-radius:12px;background:#e6ebf1;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-weight:600;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.rowg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fafbfd;margin-bottom:8px}
+.rowg .f2{display:grid;gap:8px;min-width:0}
+.rowg .sub{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hr{display:grid;grid-template-columns:92px auto minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.hr input[type=time]{min-width:0}
+.bk{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px}
+.bk .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bk .h b{flex:1;min-width:140px}
+.dayh{margin:16px 0 8px;font-weight:700;color:var(--pri)}
+.chk{display:flex;gap:6px;align-items:center;font-size:.88rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.two{grid-template-columns:1fr}.hr{grid-template-columns:80px 1fr}.hr span{grid-column:1/-1}}
+</style></head>
+<body>
+<header class="top">
+  <a class="btn sm" id="bBack" href="/panel">← Perfil</a>
+  <h1 id="ttl">Mis reservas</h1>
+  <span id="saved" class="saved" role="status"></span>
+  <div class="grow"></div>
+  <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver página de reservas</a>
+  <button class="btn sm pri" id="bSave" type="button" hidden>Guardar cambios</button>
+</header>
+<main id="editor" style="max-width:760px;margin:0 auto;padding:14px"><p>Cargando…</p></main>
+<script src="/assets/panel.js"></script>
+<script>
+(function () {
+  var $ = P.$, esc = P.esc, S = { tab: 'list' }, ed = $('editor');
+  var Q = (location.search.match(/[?&]c=([\w]+)/) || [])[1]; Q = Q ? '?c=' + Q : '';
+  var dirty = false, rid = function () { return Math.random().toString(36).slice(2, 8); };
+  var WD = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], MO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var fmt = function (d) { var x = new Date(d + 'T00:00:00Z'); return WD[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MO[x.getUTCMonth()]; };
+  function inp(label, path, o) { o = o || {}; return '<div class="field"' + (o.st ? ' style="' + o.st + '"' : '') + '><label>' + label + '</label><input data-p="' + path + '" type="' + (o.type || 'text') + '" value="' + esc(get(path)) + '" maxlength="' + (o.max || 80) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.mode ? ' inputmode="' + o.mode + '"' : '') + '>' + (o.hint ? '<small class="hint">' + o.hint + '</small>' : '') + '</div>'; }
+  function get(p) { return p.split('.').reduce(function (o, k) { return o == null ? '' : o[k]; }, S.cfg); }
+  function set(p, v) { var a = p.split('.'), o = S.cfg; for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; }
+  function mark() { dirty = true; $('saved').textContent = 'Cambios sin guardar'; }
+
+  function listView() {
+    var h = '<p class="hint">Reservas de los próximos 30 días. Cada reserva también te llegó por WhatsApp. Si un cliente no llega, cancélala para liberar la hora.</p>';
+    if (!S.list) return h + '<p>Cargando…</p>';
+    if (!S.list.length) return h + '<div class="note">Aún no hay reservas.</div>';
+    var last = '';
+    S.list.forEach(function (b, i) {
+      if (b.date !== last) { last = b.date; h += '<div class="dayh">' + esc(fmt(b.date)) + '</div>'; }
+      h += '<div class="bk"><div class="h"><b>' + esc(b.time) + ' · ' + esc(b.name) + '</b><a class="btn sm" href="https://wa.me/' + esc(String(b.phone).replace(/\D/g, '')) + '" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm bad" type="button" data-act="cancel" data-i="' + i + '">Cancelar</button></div><small class="hint">' + esc(b.localName) + ' · ' + esc(b.proName) + (b.serviceName ? ' · ' + esc(b.serviceName) : '') + ' · ' + esc(b.phone) + (b.note ? ' · “' + esc(b.note) + '”' : '') + '</small></div>';
+    });
+    return h;
+  }
+  function cfgView() {
+    var c = S.cfg, h = '';
+    h += '<section class="box"><h2>Datos generales</h2><p class="hint">Las reservas llegan al WhatsApp que pongas aquí.</p>' + inp('WhatsApp del negocio (con código de país)', 'whatsapp', { mode: 'tel', ph: '51987654321', max: 16, hint: 'Solo números. Ejemplo Perú: 51987654321' }) +
+      '<div class="two">' + inp('Título de la página', 'title', { max: 60 }) + inp('Subtítulo', 'subtitle', { max: 120 }) + '</div>' +
+      '<div class="two">' + inp('¿Cómo les dices a quienes atienden?', 'proLabel', { max: 24, ph: 'Barbero', hint: 'Ej.: Barbero, Estilista, Especialista' }) + '<div class="field"><label>Color de la página</label><input type="color" data-p="color" value="' + esc(c.color) + '"></div></div>' +
+      '<div class="two"><div class="field"><label>Fondo</label><select data-p="theme"><option value="dark"' + (c.theme === 'dark' ? ' selected' : '') + '>Oscuro</option><option value="light"' + (c.theme === 'light' ? ' selected' : '') + '>Claro</option></select></div>' +
+      '<div class="field"><label>Duración de cada turno</label><select data-p="slot" data-num="1">' + [15, 20, 30, 45, 60].map(function (m) { return '<option value="' + m + '"' + (c.slot === m ? ' selected' : '') + '>' + m + ' minutos</option>'; }).join('') + '</select></div></div>' +
+      '<div class="two">' + inp('¿Cuántos días hacia adelante se puede reservar?', 'daysAhead', { type: 'number', mode: 'numeric', max: 2 }) + inp('Aviso mínimo (minutos antes)', 'minNotice', { type: 'number', mode: 'numeric', max: 4, hint: 'Evita reservas para dentro de 5 minutos.' }) + '</div>' +
+      inp('Mensaje inicial de WhatsApp', 'intro', { max: 160 }) + '</section>';
+    h += '<section class="box"><h2>Locales</h2><p class="hint">Si solo tienes uno, el cliente no verá este paso.</p>' + c.locals.map(function (l, i) {
+      return '<div class="rowg"><div class="f2">' + inp('Nombre', 'locals.' + i + '.name', { max: 60 }) + inp('Dirección (opcional)', 'locals.' + i + '.address', { max: 120 }) + '</div><button class="btn sm bad" type="button" data-act="del" data-k="locals" data-i="' + i + '" aria-label="Quitar local">✕</button></div>';
+    }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="locals"' + (c.locals.length >= S.limits.locals ? ' disabled' : '') + '>+ Agregar local</button></section>';
+    h += '<section class="box"><h2>' + esc(c.proLabel) + 's</h2><p class="hint">Cada uno tiene su propia agenda. Marca en qué locales atiende (si no marcas ninguno, atiende en todos).</p>' + c.pros.map(function (p, i) {
+      return '<div class="rowg"><div class="f2">' + inp('Nombre', 'pros.' + i + '.name', { max: 50 }) + (c.locals.length > 1 ? '<div class="sub">' + c.locals.map(function (l) { return '<label class="chk"><input type="checkbox" data-lp="' + i + '" data-id="' + esc(l.id) + '"' + (p.localIds.indexOf(l.id) >= 0 ? ' checked' : '') + '> ' + esc(l.name) + '</label>'; }).join('') + '</div>' : '') + '</div><button class="btn sm bad" type="button" data-act="del" data-k="pros" data-i="' + i + '" aria-label="Quitar">✕</button></div>';
+    }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="pros"' + (c.pros.length >= S.limits.pros ? ' disabled' : '') + '>+ Agregar</button></section>';
+    h += '<section class="box"><h2>Servicios (opcional)</h2><p class="hint">Si agregas servicios, el cliente elige uno y el turno dura lo que indiques.</p>' + c.services.map(function (s, i) {
+      return '<div class="rowg"><div class="f2">' + inp('Servicio', 'services.' + i + '.name', { max: 60, ph: 'Corte clásico' }) + '<div class="two">' + inp('Duración (minutos)', 'services.' + i + '.minutes', { type: 'number', mode: 'numeric', max: 3 }) + inp('Precio', 'services.' + i + '.price', { max: 20, ph: 'S/ 20' }) + '</div></div><button class="btn sm bad" type="button" data-act="del" data-k="services" data-i="' + i + '" aria-label="Quitar servicio">✕</button></div>';
+    }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="services"' + (c.services.length >= S.limits.services ? ' disabled' : '') + '>+ Agregar servicio</button></section>';
+    h += '<section class="box"><h2>Horario de atención</h2><p class="hint">Apaga los días que no atiendes.</p>' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+      var x = c.hours[d];
+      return '<div class="hr"><label class="chk"><input type="checkbox" data-hd="' + d + '"' + (x ? ' checked' : '') + '> <b>' + S.dayNames[d] + '</b></label>' + (x ? '<span style="display:flex;gap:6px;align-items:center;grid-column:span 2"><input type="time" data-ho="' + d + '" value="' + esc(x.open) + '"> a <input type="time" data-hc="' + d + '" value="' + esc(x.close) + '"></span>' : '<span class="hint" style="grid-column:span 2">Cerrado</span>') + '</div>';
+    }).join('') + '</section>';
+    h += '<section class="box"><h2>Días cerrados</h2><p class="hint">Feriados o vacaciones.</p><div class="sub" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + c.closedDates.map(function (d, i) { return '<span class="chip">' + esc(fmt(d)) + ' <button type="button" class="btn sm" style="min-height:28px;padding:0 8px" data-act="deld" data-i="' + i + '" aria-label="Quitar">✕</button></span>'; }).join('') + '</div><div style="display:flex;gap:8px"><input type="date" id="newClosed"><button class="btn sm" type="button" data-act="addd">+ Cerrar ese día</button></div></section>';
+    return h;
+  }
+  function render() {
+    var h = '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (S.tab === 'list') + '" data-act="tab" data-t="list">Reservas recibidas</button><button role="tab" aria-selected="' + (S.tab === 'cfg') + '" data-act="tab" data-t="cfg">Configuración</button></div>';
+    if (!S.cfg.whatsapp && S.tab === 'list') h += '<div class="note bad">Falta tu WhatsApp. Ve a «Configuración» para que las reservas te lleguen.</div>';
+    ed.innerHTML = h + (S.tab === 'list' ? listView() : cfgView()); $('bSave').hidden = S.tab !== 'cfg';
+  }
+  function save() {
+    return P.api('PUT', '/api/my/booking' + Q, { config: S.cfg }).then(function (r) { S.cfg = r.config; dirty = false; $('saved').textContent = 'Guardado'; render(); P.toast('Reservas guardadas'); }).catch(function (e) { P.toast(e.message, true); });
+  }
+  function loadList() { P.api('GET', '/api/my/bookings' + Q).then(function (r) { S.list = r.bookings; render(); }).catch(function (e) { P.toast(e.message, true); }); }
+  ed.addEventListener('input', function (e) { var t = e.target, p = t.getAttribute('data-p'); if (!p) return; var v = t.value; if (t.type === 'number' || t.getAttribute('data-num')) v = parseInt(v, 10) || 0; set(p, v); mark(); });
+  ed.addEventListener('change', function (e) {
+    var t = e.target, a;
+    if (t.getAttribute('data-p') && t.tagName === 'SELECT') { var v = t.value; set(t.getAttribute('data-p'), t.getAttribute('data-num') ? parseInt(v, 10) : v); mark(); }
+    else if ((a = t.getAttribute('data-lp')) != null) { var p = S.cfg.pros[+a], id = t.getAttribute('data-id'), ix = p.localIds.indexOf(id); if (t.checked && ix < 0) p.localIds.push(id); if (!t.checked && ix >= 0) p.localIds.splice(ix, 1); mark(); }
+    else if ((a = t.getAttribute('data-hd')) != null) { S.cfg.hours[a] = t.checked ? { open: '09:00', close: '20:00' } : null; mark(); render(); }
+    else if ((a = t.getAttribute('data-ho')) != null) { S.cfg.hours[a].open = t.value; mark(); }
+    else if ((a = t.getAttribute('data-hc')) != null) { S.cfg.hours[a].close = t.value; mark(); }
+  });
+  ed.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act'), k = b.getAttribute('data-k'), i = +b.getAttribute('data-i');
+    if (a === 'tab') { S.tab = b.getAttribute('data-t'); render(); if (S.tab === 'list') loadList(); }
+    else if (a === 'add') { S.cfg[k].push(k === 'locals' ? { id: rid(), name: '', address: '' } : k === 'pros' ? { id: rid(), name: '', localIds: [] } : { id: rid(), name: '', minutes: S.cfg.slot, price: '' }); mark(); render(); }
+    else if (a === 'del') { if (k === 'locals' && S.cfg.locals.length <= 1) return P.toast('Debe quedar al menos un local', true); if (k === 'pros' && S.cfg.pros.length <= 1) return P.toast('Debe quedar al menos una persona', true); S.cfg[k].splice(i, 1); mark(); render(); }
+    else if (a === 'addd') { var d = $('newClosed').value; if (d && S.cfg.closedDates.indexOf(d) < 0) { S.cfg.closedDates.push(d); S.cfg.closedDates.sort(); mark(); render(); } }
+    else if (a === 'deld') { S.cfg.closedDates.splice(i, 1); mark(); render(); }
+    else if (a === 'cancel') { var x = S.list[i]; if (!confirm('¿Cancelar la reserva de ' + x.name + ' (' + fmt(x.date) + ' ' + x.time + ')? La hora quedará libre.')) return; P.api('POST', '/api/my/bookings' + Q, { date: x.date, key: x.key }).then(function () { S.list.splice(i, 1); render(); P.toast('Reserva cancelada'); }).catch(function (er) { P.toast(er.message, true); }); }
+  });
+  $('bSave').addEventListener('click', save);
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  P.api('GET', '/api/my/booking' + Q).then(function (r) {
+    S.cfg = r.config; S.limits = r.limits; S.dayNames = r.dayNames; S.role = r.role; S.card = r.card;
+    if (r.role === 'super') { $('ttl').textContent = 'Reservas de ' + (r.brand.name || 'cliente'); $('bBack').href = Q ? '/panel' + Q : '/superadmin'; $('bBack').textContent = Q ? '← Perfil' : '← Clientes'; }
+    if (r.card && r.card.slug) { $('bView').href = '/p/' + r.card.slug + '/reservas?preview=1'; $('bView').hidden = false; }
+    render(); loadList();
+  }).catch(function (e) { ed.innerHTML = '<div class="note bad">' + esc(e.message) + '</div><p><a class="btn" href="/panel">Volver a mi perfil</a></p>'; });
+})();
+</script></body></html>
