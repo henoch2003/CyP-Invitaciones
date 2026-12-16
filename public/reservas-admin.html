@@ -30,6 +30,7 @@
   <button class="btn sm pri" id="bSave" type="button" hidden>Guardar cambios</button>
 </header>
 <main id="editor" style="max-width:760px;margin:0 auto;padding:14px"><p>Cargando…</p></main>
+<script src="/assets/vendor.js"></script>
 <script src="/assets/panel.js"></script>
 <script>
 (function () {
@@ -41,6 +42,7 @@
   function inp(label, path, o) { o = o || {}; return '<div class="field"' + (o.st ? ' style="' + o.st + '"' : '') + '><label>' + label + '</label><input data-p="' + path + '" type="' + (o.type || 'text') + '" value="' + esc(get(path)) + '" maxlength="' + (o.max || 80) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.mode ? ' inputmode="' + o.mode + '"' : '') + '>' + (o.hint ? '<small class="hint">' + o.hint + '</small>' : '') + '</div>'; }
   function get(p) { return p.split('.').reduce(function (o, k) { return o == null ? '' : o[k]; }, S.cfg); }
   function set(p, v) { var a = p.split('.'), o = S.cfg; for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; }
+  function photo(path, label, hint) { var u = get(path); return '<div class="field"><label>' + label + '</label>' + (u ? '<img src="' + esc(u) + '" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;background:#333">' : '') + '<input type="file" accept="image/jpeg,image/png,image/webp" data-up="' + path + '">' + (u ? '<button class="btn sm" type="button" data-act="nophoto" data-path="' + path + '">Quitar foto</button>' : '') + '<small class="hint">' + hint + '</small></div>'; }
   function mark() { dirty = true; $('saved').textContent = 'Cambios sin guardar'; }
 
   function listView() {
@@ -58,7 +60,7 @@
     var c = S.cfg, h = '';
     h += '<section class="box"><h2>Datos generales</h2><p class="hint">Las reservas llegan al WhatsApp que pongas aquí.</p>' + inp('WhatsApp del negocio (con código de país)', 'whatsapp', { mode: 'tel', ph: '51987654321', max: 16, hint: 'Solo números. Ejemplo Perú: 51987654321' }) +
       '<div class="two">' + inp('Título de la página', 'title', { max: 60 }) + inp('Subtítulo', 'subtitle', { max: 120 }) + '</div>' +
-      '<div class="two">' + inp('¿Cómo les dices a quienes atienden?', 'proLabel', { max: 24, ph: 'Barbero', hint: 'Ej.: Barbero, Estilista, Especialista' }) + '<div class="field"><label>Color de la página</label><input type="color" data-p="color" value="' + esc(c.color) + '"></div></div>' +
+      '<div class="two">' + inp('¿Cómo les dices a quienes atienden?', 'proLabel', { max: 24, ph: 'Barbero', hint: 'Ej.: Barbero, Estilista, Especialista' }) + '<div class="field"><label>Color principal (botones y portada)</label><input type="color" data-p="color" value="' + esc(c.color) + '"><label>Color de fondo (modo oscuro)</label><input type="color" data-p="color2" value="' + esc(c.color2 || '#121A2E') + '"></div></div>' +
       '<div class="two"><div class="field"><label>Fondo</label><select data-p="theme"><option value="dark"' + (c.theme === 'dark' ? ' selected' : '') + '>Oscuro</option><option value="light"' + (c.theme === 'light' ? ' selected' : '') + '>Claro</option></select></div>' +
       '<div class="field"><label>Duración de cada turno</label><select data-p="slot" data-num="1">' + [15, 20, 30, 45, 60].map(function (m) { return '<option value="' + m + '"' + (c.slot === m ? ' selected' : '') + '>' + m + ' minutos</option>'; }).join('') + '</select></div></div>' +
       '<div class="two">' + inp('¿Cuántos días hacia adelante se puede reservar?', 'daysAhead', { type: 'number', mode: 'numeric', max: 2 }) + inp('Aviso mínimo (minutos antes)', 'minNotice', { type: 'number', mode: 'numeric', max: 4, hint: 'Evita reservas para dentro de 5 minutos.' }) + '</div>' +
@@ -67,10 +69,10 @@
       return '<div class="rowg"><div class="f2">' + inp('Nombre', 'locals.' + i + '.name', { max: 60 }) + inp('Dirección (opcional)', 'locals.' + i + '.address', { max: 120 }) + '</div><button class="btn sm bad" type="button" data-act="del" data-k="locals" data-i="' + i + '" aria-label="Quitar local">✕</button></div>';
     }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="locals"' + (c.locals.length >= S.limits.locals ? ' disabled' : '') + '>+ Agregar local</button></section>';
     h += '<section class="box"><h2>' + esc(c.proLabel) + 's</h2><p class="hint">Cada uno tiene su propia agenda. Marca en qué locales atiende (si no marcas ninguno, atiende en todos).</p>' + c.pros.map(function (p, i) {
-      return '<div class="rowg"><div class="f2">' + inp('Nombre', 'pros.' + i + '.name', { max: 50 }) + (c.locals.length > 1 ? '<div class="sub">' + c.locals.map(function (l) { return '<label class="chk"><input type="checkbox" data-lp="' + i + '" data-id="' + esc(l.id) + '"' + (p.localIds.indexOf(l.id) >= 0 ? ' checked' : '') + '> ' + esc(l.name) + '</label>'; }).join('') + '</div>' : '') + '</div><button class="btn sm bad" type="button" data-act="del" data-k="pros" data-i="' + i + '" aria-label="Quitar">✕</button></div>';
+      return '<div class="rowg"><div class="f2">' + inp('Nombre', 'pros.' + i + '.name', { max: 50 }) + inp('Cargo', 'pros.' + i + '.role', { max: 40, ph: 'Barbero profesional' }) + photo('pros.' + i + '.photo', 'Foto', 'Vertical, de medio cuerpo. Un PNG sin fondo se ve como en el diseño.') + (c.locals.length > 1 ? '<div class="sub">' + c.locals.map(function (l) { return '<label class="chk"><input type="checkbox" data-lp="' + i + '" data-id="' + esc(l.id) + '"' + (p.localIds.indexOf(l.id) >= 0 ? ' checked' : '') + '> ' + esc(l.name) + '</label>'; }).join('') + '</div>' : '') + '</div><button class="btn sm bad" type="button" data-act="del" data-k="pros" data-i="' + i + '" aria-label="Quitar">✕</button></div>';
     }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="pros"' + (c.pros.length >= S.limits.pros ? ' disabled' : '') + '>+ Agregar</button></section>';
     h += '<section class="box"><h2>Servicios (opcional)</h2><p class="hint">Si agregas servicios, el cliente elige uno y el turno dura lo que indiques.</p>' + c.services.map(function (s, i) {
-      return '<div class="rowg"><div class="f2">' + inp('Servicio', 'services.' + i + '.name', { max: 60, ph: 'Corte clásico' }) + '<div class="two">' + inp('Duración (minutos)', 'services.' + i + '.minutes', { type: 'number', mode: 'numeric', max: 3 }) + inp('Precio', 'services.' + i + '.price', { max: 20, ph: 'S/ 20' }) + '</div></div><button class="btn sm bad" type="button" data-act="del" data-k="services" data-i="' + i + '" aria-label="Quitar servicio">✕</button></div>';
+      return '<div class="rowg"><div class="f2">' + inp('Servicio', 'services.' + i + '.name', { max: 60, ph: 'Corte clásico' }) + '<div class="two">' + inp('Duración (minutos)', 'services.' + i + '.minutes', { type: 'number', mode: 'numeric', max: 3 }) + inp('Precio', 'services.' + i + '.price', { max: 20, ph: 'S/ 20' }) + '</div>' + inp('Descripción corta', 'services.' + i + '.desc', { max: 80, ph: 'Lavado, corte y peinado' }) + photo('services.' + i + '.photo', 'Foto del servicio', 'Horizontal. Aparece al elegir el servicio.') + inp('Texto sobre la foto', 'services.' + i + '.caption', { max: 50 }) + '</div><button class="btn sm bad" type="button" data-act="del" data-k="services" data-i="' + i + '" aria-label="Quitar servicio">✕</button></div>';
     }).join('') + '<button class="btn sm" type="button" data-act="add" data-k="services"' + (c.services.length >= S.limits.services ? ' disabled' : '') + '>+ Agregar servicio</button></section>';
     h += '<section class="box"><h2>Horario de atención</h2><p class="hint">Apaga los días que no atiendes.</p>' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
       var x = c.hours[d];
@@ -91,15 +93,25 @@
   ed.addEventListener('input', function (e) { var t = e.target, p = t.getAttribute('data-p'); if (!p) return; var v = t.value; if (t.type === 'number' || t.getAttribute('data-num')) v = parseInt(v, 10) || 0; set(p, v); mark(); });
   ed.addEventListener('change', function (e) {
     var t = e.target, a;
-    if (t.getAttribute('data-p') && t.tagName === 'SELECT') { var v = t.value; set(t.getAttribute('data-p'), t.getAttribute('data-num') ? parseInt(v, 10) : v); mark(); }
+    if (t.getAttribute('data-up')) { up(t); }
+    else if (t.getAttribute('data-p') && t.tagName === 'SELECT') { var v = t.value; set(t.getAttribute('data-p'), t.getAttribute('data-num') ? parseInt(v, 10) : v); mark(); }
     else if ((a = t.getAttribute('data-lp')) != null) { var p = S.cfg.pros[+a], id = t.getAttribute('data-id'), ix = p.localIds.indexOf(id); if (t.checked && ix < 0) p.localIds.push(id); if (!t.checked && ix >= 0) p.localIds.splice(ix, 1); mark(); }
     else if ((a = t.getAttribute('data-hd')) != null) { S.cfg.hours[a] = t.checked ? { open: '09:00', close: '20:00' } : null; mark(); render(); }
     else if ((a = t.getAttribute('data-ho')) != null) { S.cfg.hours[a].open = t.value; mark(); }
     else if ((a = t.getAttribute('data-hc')) != null) { S.cfg.hours[a].close = t.value; mark(); }
   });
+  function up(t) {
+    var f = t.files[0], path = t.getAttribute('data-up'), cfg = S.cfg; if (!f) return;
+    // Se guarda el elemento (no la posición) por si se quita una fila mientras sube
+    var a = path.split('.'), item = cfg[a[0]][+a[1]];
+    $('saved').textContent = 'Subiendo foto…';
+    P.resizeImage(f, 1100, .85, f.type !== 'image/jpeg').then(function (r) { return P.upload(r.blob, 'book', 'p/' + S.card.id + '/book', { cid: S.card.id }); })
+      .then(function (url) { item.photo = url; mark(); render(); }).catch(function (e) { $('saved').textContent = ''; P.toast(e.message, true); });
+  }
   ed.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act'), k = b.getAttribute('data-k'), i = +b.getAttribute('data-i');
-    if (a === 'tab') { S.tab = b.getAttribute('data-t'); render(); if (S.tab === 'list') loadList(); }
+    if (a === 'nophoto') { set(b.getAttribute('data-path'), ''); mark(); render(); }
+    else if (a === 'tab') { S.tab = b.getAttribute('data-t'); render(); if (S.tab === 'list') loadList(); }
     else if (a === 'add') { S.cfg[k].push(k === 'locals' ? { id: rid(), name: '', address: '' } : k === 'pros' ? { id: rid(), name: '', localIds: [] } : { id: rid(), name: '', minutes: S.cfg.slot, price: '' }); mark(); render(); }
     else if (a === 'del') { if (k === 'locals' && S.cfg.locals.length <= 1) return P.toast('Debe quedar al menos un local', true); if (k === 'pros' && S.cfg.pros.length <= 1) return P.toast('Debe quedar al menos una persona', true); S.cfg[k].splice(i, 1); mark(); render(); }
     else if (a === 'addd') { var d = $('newClosed').value; if (d && S.cfg.closedDates.indexOf(d) < 0) { S.cfg.closedDates.push(d); S.cfg.closedDates.sort(); mark(); render(); } }
