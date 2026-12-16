@@ -35,6 +35,35 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-
 .opt:has(input:checked) { border-color: var(--pri2); background: #f0f9fa; }
 .opt input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--pri); flex: none; }
 .opt b { display: block; } .opt small { color: var(--mut); }
+
+/* ---- v3: panel renovado ---- */
+body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transparent), var(--bg); }
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 22px -18px rgba(15,39,64,.5); }
+.stat b { font-size: 1.7rem; line-height: 1.1; color: var(--pri); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--mut); font-size: .82rem; }
+.stat.warnb b { color: var(--gold); }
+.cl { position: relative; border-radius: 18px; padding: 16px; gap: 12px; overflow: hidden; transition: transform .2s, box-shadow .2s, border-color .2s; box-shadow: 0 8px 22px -18px rgba(15,39,64,.55); }
+.cl::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--k, var(--pri2)); }
+.cl.professional { --k: #3b82c4; } .cl.corporate { --k: #1f9d62; } .cl.commercial { --k: #e8772e; }
+.cl:hover { transform: translateY(-2px); border-color: var(--k); box-shadow: 0 16px 30px -18px rgba(15,39,64,.55); }
+.cl.in { animation: cardIn .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px); } }
+.cl .top2 { flex-wrap: wrap; align-items: center; gap: 10px 12px; justify-content: flex-start; }
+.cl .top2 > div:first-child { flex: none; }
+.cl .nm { flex: 1 1 130px; min-width: 0; } .cl .nm h3 { line-height: 1.2; }
+.av { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.15rem; background: hsl(var(--h, 210) 55% 45%); box-shadow: 0 0 0 3px #fff, 0 6px 16px -6px rgba(15,39,64,.6); }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cl .tags { flex: 1 1 100%; justify-content: flex-start; }
+.cl dl { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 2px 14px; padding: 10px 12px; background: #f5f8fb; border-radius: 12px; }
+.cl dl dt { grid-row: 1; font-size: .72rem; } .cl dl dd { grid-row: 2; font-weight: 600; font-size: .9rem; }
+.cl dl .lk { grid-column: 1 / -1; }
+.cl .btn { transition: transform .12s, background .2s, border-color .2s; } .cl .btn:active { transform: scale(.96); }
+.cl details[open] .acts { animation: cardIn .25s ease both; }
+.fl button { transition: background .2s, color .2s, transform .12s; } .fl button:active { transform: scale(.96); }
+@media (min-width: 900px) { main { padding: 24px 24px 40px; } .stat b { font-size: 2rem; } }
+@media (max-width: 520px) { .cl dl { grid-template-columns: repeat(2, auto); } }
+@media (prefers-reduced-motion: reduce) { .cl, .cl.in, .cl details .acts { animation: none !important; transition: none !important; } }
 .empty { padding: 30px 12px; text-align: center; color: var(--mut); }
 </style></head>
 <body>
@@ -49,6 +78,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-
 </header>
 <main>
   <div id="blobWarn" class="note bad" hidden style="margin-bottom:14px"><b>Falta conectar Vercel Blob.</b> Sin él nadie puede subir fotos ni PDF. En Vercel: Storage → Create → Blob (tipo <b>Public</b>) → conéctalo al proyecto y vuelve a desplegar.</div>
+  <div class="stats" id="stats"></div>
   <div class="tools"><div class="fl" id="fl" role="group" aria-label="Filtrar por tipo de perfil"></div><input type="search" id="q" placeholder="Buscar cliente o link…" aria-label="Buscar"></div>
   <div class="grid" id="rows"><p class="empty">Cargando…</p></div>
 </main>
@@ -89,13 +119,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-
 <script src="/assets/panel.js"></script>
 <script>
 (function () {
-  var $ = P.$, esc = P.esc, S = { clients: [], templates: [], kinds: {}, filter: 'all', q: '' }, cur = null;
+  var $ = P.$, esc = P.esc, S = { clients: [], templates: [], kinds: {}, filter: 'all', q: '', anim: true }, cur = null;
   var ST = { draft: ['Borrador', ''], published: ['Publicado', 'ok'], expired: ['Vencido', 'bad'], purged: ['Finalizado', 'bad'] };
   var KORDER = ['professional', 'corporate', 'commercial'];
+  function hue(t) { var h = 0; String(t).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; }); return h; }
+  function av(c) { var n = (c.card && c.card.title) || c.name, i = String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+    return '<div class="av" style="--h:' + hue(n) + '">' + (c.card && c.card.avatar ? '<img src="' + esc(c.card.avatar) + '" alt="" loading="lazy">' : esc(i)) + '</div>'; }
+  function stats() {
+    var pub = 0, vis = 0, soon = 0; S.clients.forEach(function (c) { var k = c.card; if (!k) return; if (k.status === 'published') pub++; vis += k.views || 0; if (k.expiresAt && k.expiresAt > Date.now() && k.expiresAt - Date.now() < 30 * 864e5) soon++; });
+    $('stats').innerHTML = [['Clientes', S.clients.length, ''], ['Publicados', pub, ''], ['Visitas totales', vis, ''], ['Vencen en 30 días', soon, soon ? ' warnb' : '']].map(function (x) { return '<div class="stat' + x[2] + '"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('');
+  }
   function kindOf(c) { return (c.card && c.card.kind) || 'professional'; }
   function load() {
     return P.api('GET', '/api/sa/clients').then(function (r) {
-      S.clients = r.clients; S.templates = r.templates; S.kinds = r.kinds || {}; S.presets = r.presets || []; $('blobWarn').hidden = r.blobReady; filters(); draw();
+      S.clients = r.clients; S.templates = r.templates; S.kinds = r.kinds || {}; S.presets = r.presets || []; $('blobWarn').hidden = r.blobReady; stats(); filters(); draw();
     }).catch(function (e) { P.toast(e.message, true); });
   }
   function filters() {
@@ -114,20 +151,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px max(16px, env(safe-area-
       if (S.filter !== 'all' && kindOf(c) !== S.filter) return false;
       return !q || (c.name + ' ' + c.username + ' ' + (c.card ? c.card.slug + ' ' + c.card.title : '')).toLowerCase().indexOf(q) >= 0;
     });
-    $('rows').innerHTML = list.length ? list.map(function (c) {
+    $('rows').innerHTML = list.length ? list.map(function (c, idx) {
       var k = c.card, st = k ? ST[k.status] || ST.draft : ['—', ''], kind = kindOf(c), cat = k && k.modules && k.modules.catalog, bkm = k && k.modules && k.modules.booking;
       var vence = !k ? '—' : k.status === 'published' || k.expiresAt ? (k.expiresAt ? P.fmtDate(k.expiresAt) + (k.expiresAt > Date.now() ? ' <span class="sub">(' + P.daysLeft(k.expiresAt) + ' d)</span>' : '') : 'Sin vencimiento') : 'Al publicar' + (c.durationDays ? ' (' + c.durationDays + ' d)' : '');
       var id = ' data-id="' + c.id + '"';
-      return '<article class="cl' + (c.disabled ? ' off' : '') + '"><div class="top2"><div style="min-width:0"><h3>' + esc(c.name) + '</h3><span class="sub">' + esc(c.username) + (c.disabled ? ' · desactivado' : '') + '</span></div>' +
+      return '<article class="cl ' + kind + (c.disabled ? ' off' : '') + (S.anim ? ' in' : '') + '" style="--i:' + Math.min(idx, 12) + '"><div class="top2">' + av(c) + '<div class="nm"><h3>' + esc(c.name) + '</h3><span class="sub">' + esc(c.username) + (c.disabled ? ' · desactivado' : '') + '</span></div>' +
         '<div class="tags"><span class="chip kindchip ' + kind + '">' + esc((S.kinds[kind] || {}).name || kind) + '</span><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (cat ? '<span class="chip warn">Carta</span>' : '') + (bkm ? '<span class="chip warn">Reservas</span>' : '') + '</div></div>' +
-        '<dl><dt>Link</dt><dd>' + (k ? '/p/' + esc(k.slug) : '—') + '</dd><dt>Vence</dt><dd>' + vence + '</dd><dt>Visitas</dt><dd>' + (k ? k.views : 0) + '</dd></dl>' +
+        '<dl><dt class="lk">Link</dt><dd class="lk">' + (k ? '/p/' + esc(k.slug) : '—') + '</dd><dt>Vence</dt><dd>' + vence + '</dd><dt>Visitas</dt><dd>' + (k ? k.views : 0) + '</dd></dl>' +
         '<div class="acts">' + (k ? '<a class="btn sm pri" href="/panel?c=' + k.id + '" target="_blank" rel="noopener">Editar perfil</a>' + (bkm ? '<a class="btn sm gold" href="/reservas-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar reservas</a>' : '') + (cat ? '<a class="btn sm gold" href="/carta-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar carta</a>' : '') +
           (k.status === 'published' ? '<a class="btn sm" href="/p/' + esc(k.slug) + '" target="_blank" rel="noopener">Ver</a>' : '') : '') + '</div>' +
         '<details><summary>Más acciones</summary><div class="acts">' + (k ? (k.status === 'published' ? '<button class="btn sm" data-a="copy"' + id + ' type="button">Copiar link</button>' : '') +
           '<button class="btn sm" data-a="qr"' + id + ' type="button">QR</button><button class="btn sm" data-a="exp"' + id + ' type="button">Vigencia</button><button class="btn sm" data-a="kind"' + id + ' type="button">Tipo y módulos</button>' : '') +
           '<button class="btn sm" data-a="pw"' + id + ' type="button">Contraseña</button><button class="btn sm" data-a="slug"' + id + ' type="button">Cambiar link</button>' +
           '<button class="btn sm" data-a="off"' + id + ' type="button">' + (c.disabled ? 'Activar' : 'Desactivar') + '</button><button class="btn sm bad" data-a="del"' + id + ' type="button">Eliminar</button></div></details></article>';
-    }).join('') : '<p class="empty">' + (S.clients.length ? 'Ningún cliente coincide con el filtro.' : 'Aún no hay clientes. Crea el primero.') + '</p>';
+    }).join('') : '<p class="empty">' + (S.clients.length ? 'Ningún cliente coincide con el filtro.' : 'Aún no hay clientes. Crea el primero.') + '</p>'; S.anim = false;
   }
   $('fl').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.getAttribute('data-f'); filters(); draw(); });
   $('q').addEventListener('input', function () { S.q = this.value; draw(); });

@@ -35,8 +35,9 @@
   function h12(t) { var m = mins(t), h = Math.floor(m / 60); return (h % 12 || 12) + ':' + t.slice(3) + ' <i>' + (h < 12 ? 'a. m.' : 'p. m.') + '</i>'; }
   function thumb(p, cls) { return p.photo ? '<img class="' + cls + '" src="' + esc(p.photo) + '" alt="">' : '<span class="' + cls + '">' + ini(p.name) + '</span>'; }
   function cta(a, label, on) { return '<div class="bar"><button class="go" data-a="' + a + '"' + (on ? '' : ' disabled') + '><span>' + label + '</span><span aria-hidden="true">→</span></button></div>'; }
+  function logo() { return B.avatar ? '<img class="logo" src="' + esc(B.avatar) + '" alt="">' : '<span class="logo">' + ini(B.name) + '</span>'; }
   function nav() {
-    return '<nav><strong>' + esc(B.name) + '</strong><button data-a="home"' + (st.step === 1 ? ' class="on"' : '') + '>Inicio</button><button data-a="next"' + (st.step > 1 ? ' class="on"' : '') + (st.pro ? '' : ' disabled') + '>Reservas</button></nav>';
+    return '<nav><span class="brand">' + logo() + '<strong>' + esc(B.name) + '</strong></span><div class="tabs"><button data-a="home"' + (st.step === 1 ? ' class="on"' : '') + '>Inicio</button><button data-a="next"' + (st.step > 1 ? ' class="on"' : '') + (st.pro ? '' : ' disabled') + '>Reservas</button></div></nav>';
   }
   function barberBar() {
     var p = by(C.pros, st.pro), s = by(C.services, st.service);
@@ -47,11 +48,11 @@
     var p = by(ps, st.pro), first = String(p.name || '').split(' ')[0];
     var h = C.locals.length > 1 ? '<div class="locals">' + C.locals.map(function (l) { return '<button data-a="local" data-id="' + esc(l.id) + '"' + (st.local === l.id ? ' class="on"' : '') + '>' + esc(l.name) + '</button>'; }).join('') + '</div>' : '';
     if (!p.id) return h + '<p class="hint">No hay ' + esc(C.proLabel.toLowerCase()) + ' en este local.</p>';
-    h += '<section class="hero"><span class="vname" aria-hidden="true">' + esc(first) + '</span><span class="ghost" aria-hidden="true">' + esc(first) + '</span>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '">' : '<span class="big">' + ini(p.name) + '</span>') + '<p class="role"><b>' + esc(p.name) + '</b>' + esc(p.role || C.proLabel) + '</p></section>';
-    h += '<h1>Elige tu ' + esc(C.proLabel.toLowerCase()) + '</h1><div class="nums">' + ps.map(function (x, i) { return '<button data-a="pro" data-id="' + esc(x.id) + '" aria-label="' + esc(x.name) + '"' + (x.id === st.pro ? ' class="on" aria-pressed="true"' : '') + '>' + (i + 1) + '</button>'; }).join('') + '</div>';
+    h += '<div class="home"><section class="hero' + (st.swap ? ' swap' : '') + '"><span class="vname" aria-hidden="true">' + esc(first) + '</span>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '">' : '<span class="big">' + ini(p.name) + '</span>') + '<p class="role"><b>' + esc(p.name) + '</b>' + esc(p.role || C.proLabel) + '</p><span class="count">' + (ps.indexOf(p) + 1) + ' / ' + ps.length + '</span></section>';
+    h += '<div class="side"><h1>Elige tu ' + esc(C.proLabel.toLowerCase()) + '</h1><div class="picker" role="group">' + ps.map(function (x) { return '<button class="pk' + (x.id === st.pro ? ' on' : '') + '" data-a="pro" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === st.pro) + '">' + thumb(x, 'pkimg') + '<span>' + esc(String(x.name).split(' ')[0]) + '</span></button>'; }).join('') + '</div>';
     h += cta('next', 'Agendar cita', true);
     if (C.wa) h += '<a class="help" href="https://wa.me/' + esc(C.wa) + '" target="_blank" rel="noopener">' + wa() + ' Ayuda por WhatsApp</a>';
-    return h;
+    return h + '</div></div>';
   }
   function services() {
     var s = by(C.services, st.service);
@@ -79,9 +80,9 @@
     var p = by(C.pros, st.pro), s = by(C.services, st.service), l = by(C.locals, st.local);
     var row = function (k, v) { return v ? '<div><span>' + k + '</span><b>' + esc(v) + '</b></div>' : ''; };
     var field = function (f, label, type, ac) { return '<label>' + label + '<input type="' + type + '" autocomplete="' + ac + '" maxlength="' + (f === 'phone' ? 16 : f === 'note' ? 160 : 60) + '" data-f="' + f + '" value="' + esc(st[f]) + '"></label>'; };
-    return '<h1>Revisa tu cita</h1><div class="ticket"><div class="face"><p><small>Tu ' + esc(C.proLabel.toLowerCase()) + '</small><b>' + esc(p.name) + '</b></p>' + thumb(p, 'cut') + '<div class="hour">' + h12(st.time) + '</div></div>' + row('Día', fmtDate(st.date)) + row('Servicio', s.name) + row('Precio', s.price) + row('Local', l.name) + '</div>' +
+    return '<h1>Revisa tu cita</h1><div class="two"><div class="ticket"><div class="face"><p><small>Tu ' + esc(C.proLabel.toLowerCase()) + '</small><b>' + esc(p.name) + '</b></p>' + thumb(p, 'cut') + '<div class="hour">' + h12(st.time) + '</div></div>' + row('Día', fmtDate(st.date)) + row('Servicio', s.name) + row('Precio', s.price) + row('Local', l.name) + '</div><div class="form">' +
       field('name', 'Tu nombre', 'text', 'name') + field('phone', 'Tu celular', 'tel', 'tel') + field('note', 'Nota (opcional)', 'text', 'off') + (st.err ? '<p class="err" role="alert">' + esc(st.err) + '</p>' : '') +
-      cta('send', st.sending ? 'Enviando…' : 'Confirmar cita', !(st.sending || D.preview && !D.ready));
+      cta('send', st.sending ? 'Enviando…' : 'Confirmar cita', !(st.sending || D.preview && !D.ready)) + '</div></div>';
   }
   function done() {
     var p = by(C.pros, st.pro), s = by(C.services, st.service), l = by(C.locals, st.local);
@@ -93,9 +94,9 @@
     var body = st.done ? done() : [home, services, when, review][st.step - 1]();
     var bars = st.step > 1 && !st.done ? '<div class="prog"><span>Paso ' + st.step + ' de 4</span>' + [1, 2, 3, 4].map(function (n) { return '<i' + (n <= st.step ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' : '';
     var note = D.preview && !D.ready ? '<p class="note">Vista previa: falta tu WhatsApp, un local y un ' + esc(C.proLabel.toLowerCase()) + '.</p>' : '';
-    app.innerHTML = '<main>' + nav() + bars + note + body + '<a class="back" href="/p/' + esc(B.slug) + '">Volver a la tarjeta</a></main>';
+    var enter = shown !== st.step; app.innerHTML = '<main class="s' + st.step + (enter ? ' enter' : '') + '">' + nav() + bars + note + body + '<a class="back" href="/p/' + esc(B.slug) + '">Volver a la tarjeta</a></main>';
     d = document.getElementById('days'); if (d) d.scrollLeft = x;
-    window.scrollTo(0, shown === st.step ? y : 0); shown = st.step;
+    window.scrollTo(0, shown === st.step ? y : 0); shown = st.step; st.swap = false;
   }
   function wa() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3l-4.5 1.2z"/><path d="M9 8.5c.2 2.6 3.4 5.8 6 6l1.3-1.3-2-1-1 .7c-.8-.4-1.8-1.4-2.2-2.2l.7-1-1-2L9 8.5z" fill="currentColor" stroke="none"/></svg>'; }
 
@@ -106,7 +107,7 @@
     if (a === 'date') { st.date = id; st.time = ''; return fetchTaken(); }
     if (a === 'home') { st.step = 1; st.done = null; }
     else if (a === 'local') { st.local = id; st.pro = st.date = st.time = ''; }
-    else if (a === 'pro') { st.pro = id; st.date = st.time = ''; }
+    else if (a === 'pro') { st.swap = id !== st.pro; st.pro = id; st.date = st.time = ''; }
     else if (a === 'service') { st.service = id; st.time = ''; }
     else if (a === 'time') st.time = id;
     else if (a === 'next') {

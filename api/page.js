@@ -71,11 +71,11 @@ async function reservasPage(req, res, card, origin, preview) {
 ${img ? `<meta property="og:image" content="${esc(img)}">` : ''}${preview ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap">
-<link rel="stylesheet" href="/assets/reservas.css?v=2"></head><body>
+<link rel="stylesheet" href="/assets/reservas.css?v=3"></head><body>
 <div id="app"><p style="padding:40px 20px;text-align:center;font:16px system-ui,sans-serif;color:#666">Cargando…</p></div>
 <noscript><p style="padding:20px;text-align:center">Activa JavaScript para reservar.</p></noscript>
 <script id="rdata" type="application/json">${jsonForHtml({ cfg: view, brand: { name: d.name, avatar: d.avatar || '', slug: card.slug }, preview, ready: BK.ready(cfg) })}</script>
-<script src="/assets/reservas.js?v=2"></script></body></html>`;
+<script src="/assets/reservas.js?v=3"></script></body></html>`;
   html(res, 200, doc);
 }
 
