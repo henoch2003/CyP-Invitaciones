@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Administrar catálogo</title>
+<link rel="stylesheet" href="/assets/panel.css">
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.two{grid-template-columns:1fr}}
+details.sec{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--gold);border:1px solid var(--line);background:#fffaf0}
+details.sec>summary .ic svg{width:22px;height:22px}
+details.sec>summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.sec>summary small{color:var(--mut);flex:none}
+details.sec[open]>summary{border-bottom:1px solid var(--line);background:#f7f9fc}
+.sb{padding:14px}
+.icons{display:flex;gap:6px;flex-wrap:wrap}
+.icons button{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--pri);cursor:pointer;display:grid;place-items:center}
+.icons button[aria-pressed="true"]{border-color:var(--pri2);background:#f0f9fa}.icons svg{width:22px;height:22px}
+.it{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbfd;margin-bottom:10px}
+.it .ph{width:96px;height:96px;border-radius:10px;background:#e8edf3 center/cover;display:grid;place-items:center;color:var(--mut);font-size:.75rem;text-align:center}
+.it .f{display:grid;gap:8px;min-width:0}
+.it .ac{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.it input[type=file]{font-size:.8rem;max-width:100%}
+@media(max-width:480px){.it{grid-template-columns:1fr}.it .ph{width:100%;height:150px}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+</style></head>
+<body>
+<header class="top">
+  <a class="btn sm" id="bBack" href="/panel">← Perfil</a>
+  <h1 id="ttl">Mi catálogo</h1>
+  <span id="saved" class="saved" role="status"></span>
+  <div class="grow"></div>
+  <a class="btn sm" id="bView" target="_blank" rel="noopener" hidden>Ver catálogo</a>
+  <button class="btn sm pri" id="bSave" type="button">Guardar cambios</button>
+</header>
+<main id="editor" style="max-width:820px;margin:0 auto;padding:14px"><p>Cargando…</p></main>
+<script src="/assets/vendor.js"></script>
+<script src="/assets/showicons.js"></script>
+<script src="/assets/panel.js"></script>
+<script>
+(function () {
+  var $ = P.$, esc = P.esc, S = { open: {} }, ed = $('editor'), dirty = false;
+  var Q = (location.search.match(/[?&]c=([\w]+)/) || [])[1]; Q = Q ? '?c=' + Q : '';
+  var rid = function () { return Math.random().toString(36).slice(2, 8); };
+  function get(p) { return p.split('.').reduce(function (o, k) { return o == null ? '' : o[k]; }, S.cfg); }
+  function set(p, v) { var a = p.split('.'), o = S.cfg; for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; }
+  function mark() { dirty = true; $('saved').textContent = 'Cambios sin guardar'; }
+  function inp(label, path, o) { o = o || {}; return '<div class="field"><label>' + label + '</label><input data-p="' + path + '" type="text" value="' + esc(get(path)) + '" maxlength="' + (o.max || 80) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.mode ? ' inputmode="' + o.mode + '"' : '') + '>' + (o.hint ? '<small class="hint">' + o.hint + '</small>' : '') + '</div>'; }
+  function general() {
+    var c = S.cfg;
+    return '<section class="box"><h2>Datos generales</h2><p class="hint">Cada ficha tiene un botón que abre tu WhatsApp con el mensaje ya escrito.</p>' +
+      inp('WhatsApp del negocio (con código de país)', 'whatsapp', { mode: 'tel', ph: '51987654321', max: 16, hint: 'Solo números. Ejemplo Perú: 51987654321' }) +
+      '<div class="two">' + inp('Título de la página', 'title', { max: 60 }) + inp('Texto del botón', 'button', { max: 20, ph: 'Consultar' }) + '</div>' +
+      inp('Texto de introducción', 'intro', { max: 200 }) +
+      inp('Mensaje de WhatsApp', 'msg', { max: 200, hint: 'Usa <b>{item}</b> (nombre de la ficha), <b>{section}</b> (sección) y <b>{negocio}</b>.' }) +
+      '<div class="two"><div class="field"><label>Fondo</label><select data-p="theme"><option value="light"' + (c.theme === 'light' ? ' selected' : '') + '>Claro</option><option value="dark"' + (c.theme === 'dark' ? ' selected' : '') + '>Oscuro (negro y dorado)</option></select></div>' +
+      '<div class="field"><label>Color principal (dorado)</label><input type="color" data-p="accent" value="' + esc(c.accent) + '"></div></div>' +
+      '<div class="tools"><button class="btn sm" type="button" data-act="sample">Cargar ejemplo de salón y spa</button></div></section>';
+  }
+  function iconPick(si, cur) { return '<div class="field"><label>Icono de la sección</label><div class="icons">' + S.icons.map(function (id) { return '<button type="button" data-act="icon" data-si="' + si + '" data-id="' + id + '" aria-pressed="' + (id === cur) + '" aria-label="' + id + '">' + showIcon(id) + '</button>'; }).join('') + '</div></div>'; }
+  function item(si, ii, it, last) {
+    var p = 'sections.' + si + '.items.' + ii + '.';
+    return '<div class="it"><div class="ph"' + (it.photo ? ' style="background-image:url(\'' + esc(it.photo) + '\')"' : '') + '>' + (it.photo ? '' : 'Sin foto') + '</div><div class="f">' + inp('Nombre', p + 'name', { max: 70 }) + inp('Descripción', p + 'desc', { max: 220 }) + inp('Precio (opcional)', p + 'price', { max: 20, ph: 'S/ 30' }) + '</div>' +
+      '<div class="ac"><input type="file" accept="image/jpeg,image/png,image/webp" data-up="' + si + '.' + ii + '">' + (it.photo ? '<button class="btn sm" type="button" data-act="nophoto" data-si="' + si + '" data-ii="' + ii + '">Quitar foto</button>' : '') +
+      '<span class="grow"></span><button class="btn sm" type="button" data-act="iup" data-si="' + si + '" data-ii="' + ii + '"' + (ii === 0 ? ' disabled' : '') + ' aria-label="Subir">↑</button><button class="btn sm" type="button" data-act="idown" data-si="' + si + '" data-ii="' + ii + '"' + (last ? ' disabled' : '') + ' aria-label="Bajar">↓</button><button class="btn sm bad" type="button" data-act="idel" data-si="' + si + '" data-ii="' + ii + '">Quitar</button></div></div>';
+  }
+  function section(s, si, n) {
+    var p = 'sections.' + si + '.';
+    return '<details class="sec" data-sid="' + esc(s.id) + '"' + (S.open[s.id] ? ' open' : '') + '><summary><span class="ic">' + showIcon(s.icon) + '</span><b>' + esc(s.title || s.chip || 'Sección nueva') + '</b><small>' + s.items.length + ' ficha' + (s.items.length === 1 ? '' : 's') + '</small></summary><div class="sb">' +
+      '<div class="two">' + inp('Título de la sección', p + 'title', { max: 60, ph: 'Cortes de mujer' }) + inp('Nombre corto (botón del menú)', p + 'chip', { max: 24, ph: 'Mujer' }) + '</div>' + inp('Subtítulo', p + 'sub', { max: 70, ph: 'Forma, volumen y cuidado' }) + iconPick(si, s.icon) +
+      '<h3 style="margin:14px 0 8px;font-size:1rem">Fichas</h3>' + (s.items.length ? s.items.map(function (it, ii) { return item(si, ii, it, ii === s.items.length - 1); }).join('') : '<div class="note">Aún no hay fichas. Agrega la primera.</div>') +
+      '<div class="tools" style="margin-top:10px"><button class="btn sm pri" type="button" data-act="iadd" data-si="' + si + '"' + (s.items.length >= S.limits.items ? ' disabled' : '') + '>+ Agregar ficha</button><span class="grow"></span>' +
+      '<button class="btn sm" type="button" data-act="sup" data-si="' + si + '"' + (si === 0 ? ' disabled' : '') + ' aria-label="Subir sección">↑ Sección</button><button class="btn sm" type="button" data-act="sdown" data-si="' + si + '"' + (si === n - 1 ? ' disabled' : '') + ' aria-label="Bajar sección">↓ Sección</button><button class="btn sm bad" type="button" data-act="sdel" data-si="' + si + '">Quitar sección</button></div></div></details>';
+  }
+  function render() {
+    var c = S.cfg, h = general() + '<h2 style="margin:18px 0 4px">Secciones</h2><p class="hint" style="margin:0 0 10px">Cada sección aparece como un botón en el menú del catálogo. Toca una para editarla.</p>' + c.sections.map(function (s, i) { return section(s, i, c.sections.length); }).join('') +
+      '<button class="btn" type="button" data-act="sadd"' + (c.sections.length >= S.limits.sections ? ' disabled' : '') + '>+ Agregar sección</button>';
+    ed.innerHTML = h;
+  }
+  function save() {
+    $('bSave').disabled = true;
+    return P.api('PUT', '/api/my/showcase' + Q, { config: S.cfg }).then(function (r) { S.cfg = r.config; dirty = false; $('saved').textContent = 'Guardado'; render(); P.toast('Catálogo guardado'); })
+      .catch(function (e) { P.toast(e.message, true); }).then(function () { $('bSave').disabled = false; });
+  }
+  ed.addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('sec')) S.open[d.getAttribute('data-sid')] = d.open; }, true);
+  ed.addEventListener('input', function (e) { var p = e.target.getAttribute('data-p'); if (!p) return; set(p, e.target.value); mark(); });
+  ed.addEventListener('change', function (e) {
+    var t = e.target; if (t.getAttribute('data-up')) return up(t);
+    if (t.getAttribute('data-p') && t.tagName === 'SELECT') { set(t.getAttribute('data-p'), t.value); mark(); }
+  });
+  function up(t) {
+    var f = t.files[0], a = t.getAttribute('data-up').split('.'), it = S.cfg.sections[+a[0]].items[+a[1]]; if (!f) return;
+    $('saved').textContent = 'Subiendo foto…';
+    P.resizeImage(f, 1000, .85, f.type !== 'image/jpeg').then(function (r) { return P.upload(r.blob, 'show', 'p/' + S.card.id + '/show', { cid: S.card.id }); })
+      .then(function (url) { it.photo = url; mark(); render(); }).catch(function (er) { $('saved').textContent = ''; P.toast(er.message, true); });
+  }
+  function move(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return; var x = arr.splice(i, 1)[0]; arr.splice(j, 0, x); }
+  ed.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var a = b.getAttribute('data-act'), si = +b.getAttribute('data-si'), ii = +b.getAttribute('data-ii'), c = S.cfg;
+    if (a === 'icon') { c.sections[si].icon = b.getAttribute('data-id'); }
+    else if (a === 'nophoto') { c.sections[si].items[ii].photo = ''; }
+    else if (a === 'iadd') { c.sections[si].items.push({ id: rid(), name: '', desc: '', price: '', photo: '' }); }
+    else if (a === 'idel') { c.sections[si].items.splice(ii, 1); }
+    else if (a === 'iup') move(c.sections[si].items, ii, -1);
+    else if (a === 'idown') move(c.sections[si].items, ii, 1);
+    else if (a === 'sadd') { var id = rid(); c.sections.push({ id: id, chip: '', title: '', sub: '', icon: 'estrella', items: [] }); S.open[id] = true; }
+    else if (a === 'sdel') { if (!confirm('¿Quitar la sección y todas sus fichas?')) return; c.sections.splice(si, 1); if (!c.sections.length) c.sections.push({ id: rid(), chip: '', title: '', sub: '', icon: 'estrella', items: [] }); }
+    else if (a === 'sup') move(c.sections, si, -1); else if (a === 'sdown') move(c.sections, si, 1);
+    else if (a === 'sample') { if (!confirm('Se reemplazarán tus secciones por el ejemplo de salón y spa (sin guardar hasta que pulses «Guardar cambios»). ¿Continuar?')) return;
+      return P.api('GET', '/api/my/showcase' + (Q ? Q + '&' : '?') + 'sample=salon').then(function (r) { S.cfg.sections = r.config.sections; S.open = {}; mark(); render(); P.toast('Ejemplo cargado. Revisa y guarda'); }).catch(function (er) { P.toast(er.message, true); }); }
+    mark(); render();
+  });
+  $('bSave').addEventListener('click', save);
+  addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  P.api('GET', '/api/my/showcase' + Q).then(function (r) {
+    S.cfg = r.config; S.limits = r.limits; S.icons = r.icons; S.card = r.card;
+    if (r.role === 'super') { $('ttl').textContent = 'Catálogo de ' + (r.brand.name || 'cliente'); $('bBack').href = Q ? '/panel' + Q : '/superadmin'; $('bBack').textContent = Q ? '← Perfil' : '← Clientes'; }
+    if (r.card && r.card.slug) { $('bView').href = '/p/' + r.card.slug + '/catalogo?preview=1'; $('bView').hidden = false; }
+    render();
+  }).catch(function (e) { ed.innerHTML = '<div class="note bad">' + esc(e.message) + '</div><p><a class="btn" href="/panel">Volver a mi perfil</a></p>'; });
+})();
+</script></body></html>

@@ -9,6 +9,7 @@ const vcard = require('../lib/vcard');
 const { esc } = require('../lib/util');
 const CAT = require('../lib/catalog');
 const BK = require('../lib/booking');
+const SC = require('../lib/showcase');
 
 const T = {};
 function file(name) {
@@ -79,6 +80,29 @@ ${img ? `<meta property="og:image" content="${esc(img)}">` : ''}${preview ? '<me
   html(res, 200, doc);
 }
 
+// Página pública del Catálogo de servicios: /p/<link>/catalogo. Datos incrustados; catalogo.js arma las secciones en el navegador.
+async function showcasePage(req, res, card, origin, preview) {
+  if (!card.modules || !card.modules.showcase) return message(res, 404, 'No encontramos esta página', 'Este perfil no tiene catálogo.');
+  const cfg = await profiles.getShowcase(card.id);
+  if (!preview && !SC.ready(cfg)) return message(res, 404, 'Muy pronto', 'El catálogo todavía no está listo.');
+  const d = card.data, view = SC.publicView(cfg || SC.defaultConfig());
+  const bot = /bot|crawler|spider|facebookexternalhit|^WhatsApp|preview/i.test(req.headers['user-agent'] || '');
+  if (!preview && !bot) await profiles.addView(card.id);
+  const title = view.title + ' · ' + d.name, desc = view.intro || '', img = d.avatar || d.cover || '';
+  const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="${view.theme === 'dark' ? '#050505' : '#ffffff'}"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}">` : ''}
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}">${desc ? `<meta property="og:description" content="${esc(desc)}">` : ''}<meta property="og:url" content="${esc(origin + '/p/' + card.slug + '/catalogo')}">
+${img ? `<meta property="og:image" content="${esc(img)}">` : ''}${preview ? '<meta name="robots" content="noindex,nofollow">' : ''}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&display=swap">
+<link rel="stylesheet" href="/assets/catalogo.css?v=1"></head><body>
+<div id="app"><p style="padding:40px 20px;text-align:center;font:16px system-ui,sans-serif;color:#666">Cargando…</p></div>
+<noscript><p style="padding:20px;text-align:center">Activa JavaScript para ver el catálogo.</p></noscript>
+<script id="sdata" type="application/json">${jsonForHtml({ cfg: view, brand: { name: d.name, avatar: d.avatar || '', slug: card.slug }, preview, ready: SC.ready(cfg) })}</script>
+<script src="/assets/showicons.js?v=1"></script><script src="/assets/catalogo.js?v=1"></script></body></html>`;
+  html(res, 200, doc);
+}
+
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://x');
   let slug = (url.searchParams.get('slug') || '').toLowerCase();
@@ -91,7 +115,7 @@ module.exports = async (req, res) => {
     if (!card) return message(res, 404, 'No encontramos este perfil', 'Revisa que el link esté completo o pide uno nuevo.');
     // Link anterior (ya impreso en un QR o grabado en NFC): lleva al link actual
     if (card.slug !== slug && url.searchParams.get('slug')) {
-      res.setHeader('Location', '/p/' + card.slug + (view === 'carta' ? '/carta' : view === 'reservas' ? '/reservas' : '') + (url.searchParams.get('vcf') === '1' ? '?vcf=1' : ''));
+      res.setHeader('Location', '/p/' + card.slug + (view === 'carta' ? '/carta' : view === 'reservas' ? '/reservas' : view === 'catalogo' ? '/catalogo' : '') + (url.searchParams.get('vcf') === '1' ? '?vcf=1' : ''));
       res.setHeader('Cache-Control', 'no-store');
       return res.status(302).send('');
     }
@@ -107,6 +131,7 @@ module.exports = async (req, res) => {
     const origin = 'https://' + host;
     if (view === 'carta') return cartaPage(req, res, card, origin, preview);
     if (view === 'reservas') return reservasPage(req, res, card, origin, preview);
+    if (view === 'catalogo') return showcasePage(req, res, card, origin, preview);
     if (url.searchParams.get('vcf') === '1') {
       res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="' + card.slug + '.vcf"');
@@ -127,6 +152,11 @@ module.exports = async (req, res) => {
     if (card.modules && card.modules.booking) {
       const bc = await profiles.getBooking(card.id);
       if (bc && BK.ready(bc)) d.reservas = { title: bc.title, subtitle: bc.subtitle, icon: 'calendar', url: '/p/' + card.slug + '/reservas' };
+    }
+    // Botón "Catálogo": solo si el módulo está habilitado y el negocio ya puso su WhatsApp y al menos una ficha
+    if (card.modules && card.modules.showcase) {
+      const sc = await profiles.getShowcase(card.id);
+      if (sc && SC.ready(sc)) d.catalogo = { title: sc.title, subtitle: '', icon: 'menu', url: '/p/' + card.slug + '/catalogo' };
     }
     const sh = d.share || {};
     const title = sh.title || [d.name, d.role].filter(Boolean).join(' · ') || 'Perfil profesional';

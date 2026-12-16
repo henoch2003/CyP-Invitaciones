@@ -74,6 +74,17 @@ Archivos nuevos: `lib/catalog.js`, `public/carta-admin.html`, `public/assets/car
 ### Modelos de partida
 Al crear un cliente eliges el tipo y, opcionalmente, un **modelo de partida** (restaurante/pollería, cevichería, tienda de ropa, empresa de servicios, consultor, perfil minero). Solo cambia colores, estilo y textos de ejemplo; los modelos de carta marcan además el módulo Carta como activado. Se definen en `PRESETS` de `lib/defaults.js`. El propio cliente también puede cambiar de plantilla desde su panel (sección «Plantillas por rubro»), con la opción de cargar o no los textos de ejemplo.
 
+## 9. Módulo Catálogo de servicios (nuevo)
+Catálogo administrable para salones, spas, tiendas y similares (basado en el diseño de «Maly Salón y Spa»). **No lleva carrito ni precios obligatorios**: cada ficha tiene un botón **Consultar** que abre el WhatsApp del negocio con el mensaje ya escrito.
+
+- **Habilitarlo**: solo el superadmin, por cliente (casilla «Catálogo de servicios» al crear el cliente o en *Más acciones → Tipo y módulos*). Mientras no esté habilitado, la API devuelve 403.
+- **Cliente**: ve «Mi catálogo» en su panel (`/catalogo-admin`). Crea **secciones** (título, nombre corto del menú, subtítulo, icono) y dentro **fichas** (nombre, descripción, precio opcional, foto). Puede reordenar, quitar, elegir fondo claro u oscuro, color dorado, texto del botón y el mensaje de WhatsApp (`{item}`, `{section}`, `{negocio}`).
+- **Ejemplo**: el botón «Cargar ejemplo de salón y spa» (y el modelo de partida *Salón de belleza / spa*) carga las 9 secciones y 56 servicios del diseño original. Las fotos las sube el cliente; mientras tanto la ficha muestra el icono de su sección.
+- **Tarjeta**: aparece el botón «Catálogo» (en todas las plantillas) cuando el cliente tiene WhatsApp y al menos una ficha. Página pública: `/p/<link>/catalogo`.
+
+Datos: Redis `pf:showcase` (id de tarjeta → catálogo). Fotos en Blob bajo `p/<id>/show/`. Límites: 20 secciones, 40 fichas por sección, 300 en total.
+Archivos nuevos: `lib/showcase.js`, `lib/showcase-sample.js`, `public/catalogo-admin.html`, `public/assets/catalogo.js|css`, `public/assets/showicons.js`, regla en `vercel.json` para `/p/:slug/catalogo`.
+
 ## Notas
 - Probado con una base simulada: login y permisos, creación de clientes, edición (agregar/quitar/reordenar), publicación, vigencia, borrado, escapes contra XSS y enlaces `javascript:`. **La subida real a Blob, el cron y la vista en un navegador real solo se pueden probar ya desplegado.**
 - Límites de Vercel Hobby: máximo 12 funciones (aquí se usan 2).

@@ -93,6 +93,7 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
   <div class="row"><div class="field"><label for="nTpl">Plantilla</label><select id="nTpl"></select></div>
     <div class="field"><label for="nDays">Vigencia (días)</label><input id="nDays" type="number" min="0" max="3650" value="365"><small>0 = sin vencimiento. Empieza al publicar.</small></div></div>
   <div class="field"><label class="switch"><input type="checkbox" id="nCatalog"> Habilitar el botón Carta (restaurantes y tiendas)</label><small>Le activa el administrador de carta y el carrito de pedidos por WhatsApp.</small></div>
+  <div class="field"><label class="switch"><input type="checkbox" id="nShowcase"> Habilitar Catálogo de servicios (salones, spas, tiendas)</label><small>Secciones con fotos y un botón «Consultar» por WhatsApp en cada ficha.</small></div>
   <div class="field"><label class="switch"><input type="checkbox" id="nBooking"> Habilitar Sistema de reservas (barberías, spas, consultorios)</label><small>El cliente elige local, atiende, fecha y hora; la reserva llega al WhatsApp del negocio.</small></div>
   <div class="field" id="nPresetBox"><label for="nPreset">Modelo de partida</label><select id="nPreset"></select><small>Cambia colores y textos de ejemplo. Todo se puede editar después.</small></div>
   <div class="inline"><button class="btn pri" id="nGo" type="button">Crear</button><button class="btn" id="nNo" type="button">Cancelar</button></div></div></div>
@@ -100,6 +101,7 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
 <div class="modal" id="mKind" hidden><div><h2 id="kTitle">Tipo y módulos</h2>
   <div class="field"><label>Tipo de perfil</label><div id="kKinds"></div></div>
   <div class="field"><label class="switch"><input type="checkbox" id="kCatalog"> Botón Carta habilitado</label><small>Al activarlo, el cliente verá “Administrar carta” en su panel y el botón en su tarjeta cuando tenga productos. Al desactivarlo la carta se oculta, pero no se borra.</small></div>
+  <div class="field"><label class="switch"><input type="checkbox" id="kShowcase"> Catálogo de servicios habilitado</label><small>El cliente verá «Administrar catálogo» y el botón en su tarjeta cuando tenga WhatsApp y una ficha. Al desactivarlo se oculta, pero no se borra.</small></div>
   <div class="field"><label class="switch"><input type="checkbox" id="kBooking"> Sistema de reservas habilitado</label><small>El cliente verá “Mis reservas” en su panel y el botón Reservar en su tarjeta cuando configure su WhatsApp, un local y a quien atiende. Al desactivarlo se oculta, pero no se borra.</div>
   <div class="inline"><button class="btn pri" id="kGo" type="button">Guardar</button><button class="btn" id="kNo" type="button">Cancelar</button></div></div></div>
 
@@ -152,13 +154,13 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
       return !q || (c.name + ' ' + c.username + ' ' + (c.card ? c.card.slug + ' ' + c.card.title : '')).toLowerCase().indexOf(q) >= 0;
     });
     $('rows').innerHTML = list.length ? list.map(function (c, idx) {
-      var k = c.card, st = k ? ST[k.status] || ST.draft : ['—', ''], kind = kindOf(c), cat = k && k.modules && k.modules.catalog, bkm = k && k.modules && k.modules.booking;
+      var k = c.card, st = k ? ST[k.status] || ST.draft : ['—', ''], kind = kindOf(c), cat = k && k.modules && k.modules.catalog, bkm = k && k.modules && k.modules.booking, shm = k && k.modules && k.modules.showcase;
       var vence = !k ? '—' : k.status === 'published' || k.expiresAt ? (k.expiresAt ? P.fmtDate(k.expiresAt) + (k.expiresAt > Date.now() ? ' <span class="sub">(' + P.daysLeft(k.expiresAt) + ' d)</span>' : '') : 'Sin vencimiento') : 'Al publicar' + (c.durationDays ? ' (' + c.durationDays + ' d)' : '');
       var id = ' data-id="' + c.id + '"';
       return '<article class="cl ' + kind + (c.disabled ? ' off' : '') + (S.anim ? ' in' : '') + '" style="--i:' + Math.min(idx, 12) + '"><div class="top2">' + av(c) + '<div class="nm"><h3>' + esc(c.name) + '</h3><span class="sub">' + esc(c.username) + (c.disabled ? ' · desactivado' : '') + '</span></div>' +
-        '<div class="tags"><span class="chip kindchip ' + kind + '">' + esc((S.kinds[kind] || {}).name || kind) + '</span><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (cat ? '<span class="chip warn">Carta</span>' : '') + (bkm ? '<span class="chip warn">Reservas</span>' : '') + '</div></div>' +
+        '<div class="tags"><span class="chip kindchip ' + kind + '">' + esc((S.kinds[kind] || {}).name || kind) + '</span><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (cat ? '<span class="chip warn">Carta</span>' : '') + (bkm ? '<span class="chip warn">Reservas</span>' : '') + (shm ? '<span class="chip warn">Catálogo</span>' : '') + '</div></div>' +
         '<dl><dt class="lk">Link</dt><dd class="lk">' + (k ? '/p/' + esc(k.slug) : '—') + '</dd><dt>Vence</dt><dd>' + vence + '</dd><dt>Visitas</dt><dd>' + (k ? k.views : 0) + '</dd></dl>' +
-        '<div class="acts">' + (k ? '<a class="btn sm pri" href="/panel?c=' + k.id + '" target="_blank" rel="noopener">Editar perfil</a>' + (bkm ? '<a class="btn sm gold" href="/reservas-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar reservas</a>' : '') + (cat ? '<a class="btn sm gold" href="/carta-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar carta</a>' : '') +
+        '<div class="acts">' + (k ? '<a class="btn sm pri" href="/panel?c=' + k.id + '" target="_blank" rel="noopener">Editar perfil</a>' + (shm ? '<a class="btn sm gold" href="/catalogo-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar catálogo</a>' : '') + (bkm ? '<a class="btn sm gold" href="/reservas-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar reservas</a>' : '') + (cat ? '<a class="btn sm gold" href="/carta-admin?c=' + k.id + '" target="_blank" rel="noopener">Administrar carta</a>' : '') +
           (k.status === 'published' ? '<a class="btn sm" href="/p/' + esc(k.slug) + '" target="_blank" rel="noopener">Ver</a>' : '') : '') + '</div>' +
         '<details><summary>Más acciones</summary><div class="acts">' + (k ? (k.status === 'published' ? '<button class="btn sm" data-a="copy"' + id + ' type="button">Copiar link</button>' : '') +
           '<button class="btn sm" data-a="qr"' + id + ' type="button">QR</button><button class="btn sm" data-a="exp"' + id + ' type="button">Vigencia</button><button class="btn sm" data-a="kind"' + id + ' type="button">Tipo y módulos</button>' : '') +
@@ -184,7 +186,7 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
     else if (a === 'slug') { var n = prompt('Nuevo link para el perfil (solo letras, números y guiones):', c.card.slug); if (!n || n === c.card.slug) return;
       P.api('PUT', '/api/sa/clients/' + c.id, { slug: n }).then(function () { P.toast('Link actualizado'); load(); }).catch(function (x) { P.toast(x.message, true); }); }
     else if (a === 'exp') { cur = c; expInfo(); $('mExp').hidden = false; }
-    else if (a === 'kind') { cur = c; $('kTitle').textContent = 'Tipo y módulos · ' + c.name; kindRadios('kKinds', 'kk', kindOf(c)); $('kCatalog').checked = !!(c.card.modules && c.card.modules.catalog); $('kBooking').checked = !!(c.card.modules && c.card.modules.booking); $('mKind').hidden = false; }
+    else if (a === 'kind') { cur = c; $('kTitle').textContent = 'Tipo y módulos · ' + c.name; kindRadios('kKinds', 'kk', kindOf(c)); $('kCatalog').checked = !!(c.card.modules && c.card.modules.catalog); $('kBooking').checked = !!(c.card.modules && c.card.modules.booking); $('kShowcase').checked = !!(c.card.modules && c.card.modules.showcase); $('mKind').hidden = false; }
   });
   function expInfo() {
     var k = cur.card; $('eInfo').textContent = k.expiresAt ? 'Vence el ' + P.fmtDate(k.expiresAt) + '.' : 'Sin fecha de vencimiento (' + (k.status === 'published' ? 'ilimitado' : 'empieza a contar al publicar, ' + (cur.durationDays || 'sin límite') + ' días') + ').';
@@ -199,18 +201,18 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
   $('kNo').addEventListener('click', function () { $('mKind').hidden = true; });
   $('kGo').addEventListener('click', function () {
     var sel = document.querySelector('#kKinds input:checked'), b = this; b.disabled = true;
-    P.api('PUT', '/api/sa/clients/' + cur.id, { kind: sel ? sel.value : kindOf(cur), modules: { catalog: $('kCatalog').checked, booking: $('kBooking').checked } }).then(function () { $('mKind').hidden = true; P.toast('Guardado'); return load(); })
+    P.api('PUT', '/api/sa/clients/' + cur.id, { kind: sel ? sel.value : kindOf(cur), modules: { catalog: $('kCatalog').checked, booking: $('kBooking').checked, showcase: $('kShowcase').checked } }).then(function () { $('mKind').hidden = true; P.toast('Guardado'); return load(); })
       .catch(function (x) { P.toast(x.message, true); }).then(function () { b.disabled = false; });
   });
 
   $('bNew').addEventListener('click', function () {
     $('nTpl').innerHTML = S.templates.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + ((t.kinds || []).length ? ' — ' + t.kinds.map(function (k) { return (S.kinds[k] || {}).name || k; }).join(', ') : '') + '</option>'; }).join('');
-    ['nName', 'nUser', 'nPass', 'nSlug'].forEach(function (i) { $(i).value = ''; }); $('nDays').value = 365; $('nCatalog').checked = false; $('nBooking').checked = false; kindRadios('nKinds', 'nk', 'professional'); tplChange(); $('mNew').hidden = false; $('nName').focus();
+    ['nName', 'nUser', 'nPass', 'nSlug'].forEach(function (i) { $(i).value = ''; }); $('nDays').value = 365; $('nCatalog').checked = false; $('nBooking').checked = false; $('nShowcase').checked = false; kindRadios('nKinds', 'nk', 'professional'); tplChange(); $('mNew').hidden = false; $('nName').focus();
   });
   function tplChange() {
     var k = (document.querySelector('#nKinds input:checked') || {}).value || 'professional';
     $('nPreset').innerHTML = '<option value="">Textos de ejemplo del tipo</option>' + (S.presets || []).filter(function (p) { return p.kind === k; }).map(function (p) { return '<option value="' + p.id + '">' + p.label + '</option>'; }).join('');
-    $('nPreset').onchange = function () { var p = (S.presets || []).filter(function (x) { return x.id === this.value; }.bind(this))[0]; if (p && p.carta) $('nCatalog').checked = true; };
+    $('nPreset').onchange = function () { var p = (S.presets || []).filter(function (x) { return x.id === this.value; }.bind(this))[0]; if (p && p.carta) $('nCatalog').checked = true; if (p && p.showcase) $('nShowcase').checked = true; };
   }
   $('nTpl').addEventListener('change', tplChange);
   $('nKinds').addEventListener('change', function (e) { if (e.target.value === 'commercial') $('nCatalog').checked = true; tplChange(); });
@@ -219,7 +221,7 @@ body { background: radial-gradient(1200px 380px at 50% -120px, #dbe9f4, transpar
   $('nGo').addEventListener('click', function () {
     var t = S.templates.filter(function (x) { return x.id === $('nTpl').value; })[0];
     this.disabled = true; var b = this;
-    P.api('POST', '/api/sa/clients', { name: $('nName').value, username: $('nUser').value, password: $('nPass').value, slug: $('nSlug').value, tplId: $('nTpl').value, kind: (document.querySelector('#nKinds input:checked') || {}).value || 'professional', modules: { catalog: $('nCatalog').checked, booking: $('nBooking').checked }, durationDays: $('nDays').value, preset: $('nPreset').value })
+    P.api('POST', '/api/sa/clients', { name: $('nName').value, username: $('nUser').value, password: $('nPass').value, slug: $('nSlug').value, tplId: $('nTpl').value, kind: (document.querySelector('#nKinds input:checked') || {}).value || 'professional', modules: { catalog: $('nCatalog').checked, booking: $('nBooking').checked, showcase: $('nShowcase').checked }, durationDays: $('nDays').value, preset: $('nPreset').value })
       .then(function (r) { $('mNew').hidden = true; cred('Cliente creado', ['Usuario: ' + r.username, 'Contraseña: ' + r.password, 'Entrar en: ' + location.origin + '/login', 'Su perfil: ' + location.origin + '/p/' + r.slug]); load(); })
       .catch(function (x) { P.toast(x.message, true); }).then(function () { b.disabled = false; });
   });
