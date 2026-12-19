@@ -43,17 +43,17 @@ async function cartaPage(req, res, card, origin, preview) {
   const desc = cat.subtitle || cat.welcome || d.bio || '';
   const img = d.avatar || d.cover || '';
   const doc = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="${esc(cat.theme === 'dark' ? '#121214' : '#f5f5f3')}">
+<meta name="theme-color" content="${esc(cat.theme === 'dark' ? '#0b1624' : '#fffbf5')}">
 <title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}">` : ''}
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}">${desc ? `<meta property="og:description" content="${esc(desc)}">` : ''}<meta property="og:url" content="${esc(origin + '/p/' + card.slug + '/carta')}">
 ${img ? `<meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">` : ''}${preview ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/carta.css?v=1"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/carta.css?v=2"></head><body>
 <div id="app"><p style="padding:40px 20px;text-align:center;font:16px system-ui,sans-serif;color:#666">Cargando…</p></div>
 <noscript><p style="padding:20px;text-align:center">Activa JavaScript para ver la carta.</p></noscript>
 <script id="cdata" type="application/json">${jsonForHtml({ catalog: cat, brand, preview })}</script>
-<script src="/assets/carta.js?v=1"></script></body></html>`;
+<script src="/assets/carta.js?v=2"></script></body></html>`;
   html(res, 200, doc);
 }
 

@@ -71,6 +71,17 @@ Al habilitarlo:
 Datos: Redis `pf:catalogs` (id de tarjeta → carta). Fotos en Blob bajo `p/<id>/prod/` (requiere Vercel Blob conectado). Límites: 20 secciones, 200 productos, 8 opciones por producto.
 Archivos nuevos: `lib/catalog.js`, `public/carta-admin.html`, `public/assets/carta.js|css`, regla en `vercel.json` para `/p/:slug/carta`.
 
+### Carta con estilo "marino y coral" (rediseño)
+La carta pública y su administrador se rediseñaron a partir de la carta de Cevichería Bebé Cangrejo, manteniendo la misma estructura del SaaS (Redis `pf:catalogs`, fotos en Blob, `/carta-admin`, `/p/<link>/carta`). Las cartas ya creadas se migran solas al estilo nuevo sin perder productos.
+
+**Lo que ve el cliente final**: cabecera con logo y estado (Abierto / Cerrado por hoy), banner de promo relámpago con cuenta regresiva, buscador y categorías, tarjetas con foto 4:3, etiqueta, "🔥 Destacado", "⏳ ¡Solo quedan N!", "Agotado por hoy", favoritos (corazón), "Personalizar" (vista rápida con presentación, nivel de picante e indicaciones), botón "Agregar al pedido" con contador, pedido exprés ("Repetir en 1 toque"), carrito y envío por WhatsApp. Tres estilos: **Tarjetas** (comida), **Cuadrícula** (tiendas, 2 columnas en celular) y **Lista** (compacta). Claro/oscuro y dos colores (principal + de apoyo).
+
+**Lo que administra el cliente** (`/carta-admin`):
+- **Hoy**: abrir/cerrar el local con mensaje, banner de promo (1 h, 3 h, 24 h o sin fin), y una tabla rápida para cambiar precio, porciones disponibles y "agotado" de todos los productos.
+- **Productos**: secciones, fotos, descripción, etiqueta, "para cuántos", porciones del día, por encargo (días antes; el cliente elige fecha), destacado, picante, opciones con precio, duplicar y reordenar.
+- **Ajustes**: textos, WhatsApp, delivery/recojo, colores, fondo y estilo.
+Campos nuevos en `lib/catalog.js` (versión `v:2`): `closed, closedMsg, bannerOn, bannerText, bannerEnds, accent2` y por producto `serves, featured, spice, stock, preorder`.
+
 ### Modelos de partida
 Al crear un cliente eliges el tipo y, opcionalmente, un **modelo de partida** (restaurante/pollería, cevichería, tienda de ropa, empresa de servicios, consultor, perfil minero). Solo cambia colores, estilo y textos de ejemplo; los modelos de carta marcan además el módulo Carta como activado. Se definen en `PRESETS` de `lib/defaults.js`. El propio cliente también puede cambiar de plantilla desde su panel (sección «Plantillas por rubro»), con la opción de cargar o no los textos de ejemplo.
 
