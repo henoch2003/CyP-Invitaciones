@@ -71,6 +71,15 @@ Al habilitarlo:
 Datos: Redis `pf:catalogs` (id de tarjeta → carta). Fotos en Blob bajo `p/<id>/prod/` (requiere Vercel Blob conectado). Límites: 20 secciones, 200 productos, 8 opciones por producto.
 Archivos nuevos: `lib/catalog.js`, `public/carta-admin.html`, `public/assets/carta.js|css`, regla en `vercel.json` para `/p/:slug/carta`.
 
+### Catálogo: plantillas y modo Servicios (barberías, salones, spas)
+El módulo ahora tiene **3 plantillas visuales** (`tpl`) que se eligen en *Ajustes → Apariencia* y aplican sus colores, fondo, tipografía y decoración de `carta.css`:
+- **Clásica** (mejorada): cabecera con formas suaves, cuadrícula de productos más limpia y secciones con marca de color.
+- **Barbería**: fondo negro, dorado, tipografía Oswald, franja de barbero, servicios como "cartel" con precio y línea punteada.
+- **Salón & Spa**: crema y verde, títulos en cursiva (Cormorant), fotos en arco, botones redondeados.
+
+Y un tercer tipo de negocio, **Servicios y citas** (`mode: 'service'`): el carrito pasa a ser una *reserva* (día y hora obligatorios, "con quién" opcional, duración total calculada a partir de "45 min", "1 h 30 min"…), sin delivery, y el mensaje de WhatsApp sale como reserva. Al crear la carta desde cero se puede partir de *Barbería* o *Salón & Spa*, que traen servicios de ejemplo. `lib/catalog.js` define `TEMPLATES`, `tplPreset()` y los presets; no hay migración necesaria (`tpl` por defecto = `classic`).
+Las fuentes de las plantillas se cargan solo cuando se usan (Google Fonts).
+
 ### Carta con estilo "marino y coral" (rediseño)
 La carta pública y su administrador se rediseñaron a partir de la carta de Cevichería Bebé Cangrejo, manteniendo la misma estructura del SaaS (Redis `pf:catalogs`, fotos en Blob, `/carta-admin`, `/p/<link>/carta`). Las cartas ya creadas se migran solas al estilo nuevo sin perder productos.
 

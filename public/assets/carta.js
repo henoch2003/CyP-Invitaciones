@@ -7,7 +7,7 @@
   var S = {
     cat: RAW.catalog, brand: RAW.brand, preview: !!RAW.preview,
     q: '', f: 'all', cart: [], favs: [], last: null, sel: {}, sheet: null, view: '',
-    form: { name: '', mode: 'delivery', addr: '', ref: '', note: '', date: '' },
+    form: { name: '', mode: 'delivery', addr: '', ref: '', note: '', date: '', time: '', pro: '' },
   };
   var app = document.getElementById('app');
   var LS = 'carta:' + (S.brand.slug || 'x');
@@ -33,6 +33,11 @@
     wa: '<path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3l-4.5 1.2z"/><path d="M9 8.5c.2 2.6 3.4 5.8 6 6l1.3-1.3-2-1-1 .7c-.8-.4-1.8-1.4-2.2-2.2l.7-1-1-2L9 8.5z" fill="currentColor" stroke="none"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     redo: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    scissors: '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8 8l12 9M8 16L20 7"/>',
+    leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c3-5 6-8 10-10"/>',
+    location: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   };
   function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>'; }
 
@@ -42,13 +47,34 @@
     var c = S.cat, root = document.documentElement, st = root.style, dark = c.theme === 'dark';
     var ha = /^#[0-9a-f]{6}$/i.test(c.accent) ? c.accent : '#e65127', hb = /^#[0-9a-f]{6}$/i.test(c.accent2) ? c.accent2 : '#0a2239';
     var ra = rgb(ha), rb = rgb(hb);
-    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-theme', dark ? 'dark' : 'light'); root.setAttribute('data-tpl', tpl()); loadFont(tpl());
     st.setProperty('--accent', ha); st.setProperty('--accent-rgb', ra.join(', ')); st.setProperty('--on-accent', lum(ra) > 175 ? '#17181c' : '#ffffff');
     // "Marca" = color oscuro de apoyo (azul marino en la carta de referencia). En modo oscuro se usa el color principal.
-    var hc = dark ? ha : hb, rc = dark ? ra : rb;
+    var useAcc = dark && tpl() === 'classic'; // en barbería/spa oscuras la "marca" sigue siendo el color de apoyo
+    var hc = useAcc ? ha : hb, rc = useAcc ? ra : rb;
     st.setProperty('--brand', hc); st.setProperty('--brand-rgb', rc.join(', ')); st.setProperty('--on-brand', lum(rc) > 175 ? '#17181c' : '#ffffff');
     if (dark) st.removeProperty('--ink'); else st.setProperty('--ink', lum(rb) > 150 ? '#17181c' : hb);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#0b1624' : '#fffbf5');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? (tpl() === 'barber' ? '#0d0d0e' : '#0b1624') : (tpl() === 'spa' ? '#f6f1ea' : '#fffbf5'));
+  }
+
+  // ---------- Textos según el tipo de negocio ----------
+  function svc() { return S.cat.mode === 'service'; }
+  function TX() {
+    return svc()
+      ? { add: 'Reservar', in: 'en reserva', bar: 'Ver mi reserva', cart: 'Tu reserva', send: 'Reservar por WhatsApp', closed: 'Sin reservas por hoy', sold: 'No disponible', open: 'Reservas abiertas', det: 'Detalles', opt: 'Elige tu opción', again: 'Repetir mi última reserva', order: 'Reserva', empty: 'Tu reserva está vacía', emptyHint: 'Agrega los servicios que quieres reservar.' }
+      : { add: 'Agregar al pedido', in: 'en pedido', bar: 'Ver mi pedido', cart: 'Tu pedido', send: 'Enviar por WhatsApp', closed: 'Cerrado por hoy', sold: 'Agotado por hoy', open: 'Abierto', det: 'Personalizar', opt: 'Elige tu presentación', again: 'Repetir en 1 toque', order: 'Pedido', empty: 'Tu pedido está vacío', emptyHint: 'Agrega productos de la ' + S.cat.title.toLowerCase() + '.' };
+  }
+  function tpl() { return S.cat.tpl === 'barber' || S.cat.tpl === 'spa' ? S.cat.tpl : 'classic'; }
+  // "1 h 20 min", "45 min", "3 h" -> minutos (0 si no se entiende)
+  function mins(t) {
+    t = String(t || '').toLowerCase().replace(',', '.'); var m = 0, h = t.match(/(\d+(?:\.\d+)?)\s*(?:h\b|hr|hora)/), n = t.match(/(\d+)\s*(?:min|m\b)/);
+    if (h) m += Math.round(parseFloat(h[1]) * 60); if (n) m += parseInt(n[1], 10); return m;
+  }
+  function fmtMin(m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); }
+  var FONTS = { barber: 'Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700', spa: 'Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600' };
+  function loadFont(t) {
+    if (!FONTS[t] || document.getElementById('f-' + t)) return;
+    var l = document.createElement('link'); l.id = 'f-' + t; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[t] + '&display=swap'; document.head.appendChild(l);
   }
 
   // ---------- Datos ----------
@@ -101,34 +127,42 @@
     if (hasV(it)) return '<span class="price">' + money(unit(it, vi)) + '</span>';
     return it.price == null ? '' : '<span class="price">' + money(it.price) + '</span>';
   }
-  function badges(it) {
-    if (it.soldOut) return '<span class="b red">Agotado por hoy</span>';
-    var h = '';
-    if (it.tag) h += '<span class="b navy">' + esc(it.tag) + '</span>';
-    if (it.featured) h += '<span class="b gold">🔥 Destacado</span>';
-    if (it.stock != null && it.stock <= 12) h += '<span class="b red pulse">⏳ ' + (it.stock === 1 ? '¡Última porción!' : '¡Solo quedan ' + it.stock + '!') + '</span>';
-    if (it.preorder) h += '<span class="b navy">📅 ' + it.preorder + (it.preorder === 1 ? ' día antes' : ' días antes') + '</span>';
-    return h;
+  function badges(it, max) {
+    if (it.soldOut) return '<span class="b red">' + TX().sold + '</span>';
+    var a = [];
+    if (it.tag) a.push('<span class="b navy">' + esc(it.tag) + '</span>');
+    if (it.stock != null && it.stock <= 12) a.push('<span class="b red pulse">⏳ ' + (it.stock === 1 ? '¡Última porción!' : '¡Solo quedan ' + it.stock + '!') + '</span>');
+    if (it.featured) a.push('<span class="b gold">🔥 Destacado</span>');
+    if (it.preorder) a.push('<span class="b navy">📅 ' + it.preorder + (it.preorder === 1 ? ' día antes' : ' días antes') + '</span>');
+    return a.slice(0, max || 9).join('');
   }
   function actionHtml(it, vi) {
-    if (it.soldOut) return '<button class="cbtn off" type="button" disabled>Agotado por hoy</button>';
+    if (it.soldOut) return '<button class="cbtn off" type="button" disabled>' + TX().sold + '</button>';
     if (!cartOn()) return '';
-    if (closed()) return '<button class="cbtn off" type="button" disabled>Cerrado por hoy</button>';
+    if (closed()) return '<button class="cbtn off" type="button" disabled>' + TX().closed + '</button>';
     var n = qtyVar(it.id, vi), open = !inlineVariants() && hasV(it);
     if (!n || open) {
       var total = qtyOf(it.id);
-      return '<button class="cbtn add" type="button" data-act="add" data-id="' + esc(it.id) + '">' + ic('plus') + (open ? (total ? total + ' en pedido' : 'Elegir opción') : (inlineVariants() ? 'Agregar al pedido' : 'Agregar')) + '</button>';
+      return '<button class="cbtn add" type="button" data-act="add" data-id="' + esc(it.id) + '">' + ic('plus') + (open ? (total ? total + ' ' + TX().in : 'Elegir opción') : (svc() ? 'Reservar' : inlineVariants() ? 'Agregar al pedido' : 'Agregar')) + '</button>';
     }
-    return '<div class="step" role="group" aria-label="Cantidad de ' + esc(it.name) + '"><button type="button" data-act="cminus" data-id="' + esc(it.id) + '" aria-label="Quitar uno">' + ic('minus') + '</button><b>' + n + ' en pedido</b><button type="button" class="pl" data-act="add" data-id="' + esc(it.id) + '" aria-label="Agregar uno más">' + ic('plus') + '</button></div>';
+    return '<div class="step" role="group" aria-label="Cantidad de ' + esc(it.name) + '"><button type="button" data-act="cminus" data-id="' + esc(it.id) + '" aria-label="Quitar uno">' + ic('minus') + '</button><b>' + n + ' ' + TX().in + '</b><button type="button" class="pl" data-act="add" data-id="' + esc(it.id) + '" aria-label="Agregar uno más">' + ic('plus') + '</button></div>';
   }
   function card(it) {
     var vi = curVi(it), img = it.image, fav = S.favs.indexOf(it.id) >= 0, inl = inlineVariants();
     var media = '<div class="c-media" data-act="open" data-id="' + esc(it.id) + '">' +
-      (img ? '<img src="' + esc(img) + '" alt="' + esc(it.name) + '" loading="lazy" decoding="async">' : '<div class="ph" aria-hidden="true"><span>' + esc((it.name || '?').charAt(0).toUpperCase()) + '</span></div>') +
-      '<div class="c-badges">' + badges(it) + '</div>' +
+      (img ? '<img src="' + esc(img) + '" alt="' + esc(it.name) + '" loading="lazy" decoding="async">' : '<div class="ph" aria-hidden="true">' + (tpl() === 'barber' ? ic('scissors') : tpl() === 'spa' ? ic('leaf') : '<span>' + esc((it.name || '?').charAt(0).toUpperCase()) + '</span>') + '</div>') +
+      '<div class="c-badges">' + badges(it, S.cat.layout === 'grid' ? 2 : 9) + '</div>' +
       '<button class="fav" type="button" data-act="fav" data-id="' + esc(it.id) + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Quitar de favoritos' : 'Guardar en favoritos') + '">' + ic('heart') + '</button>' +
-      '<div class="c-low">' + (it.serves ? '<span class="serves">' + esc(it.serves) + '</span>' : '<span></span>') +
-      (canOrder() && !it.soldOut ? '<button class="pers" type="button" data-act="open" data-id="' + esc(it.id) + '">' + ic('sliders') + 'Personalizar</button>' : '') + '</div></div>';
+      '<div class="c-low">' + (it.serves && !svc() ? '<span class="serves">' + esc(it.serves) + '</span>' : '<span></span>') +
+      (canOrder() && !it.soldOut ? '<button class="pers" type="button" data-act="open" data-id="' + esc(it.id) + '">' + ic(svc() ? 'cal' : 'sliders') + TX().det + '</button>' : '') + '</div></div>';
+    var meta = '';
+    if (svc()) { // en servicios la duración y las etiquetas van junto al nombre, no sobre la foto
+      var mc = [];
+      if (it.serves) mc.push('<span class="dur">' + ic('clock') + esc(it.serves) + '</span>');
+      if (it.soldOut) mc.push('<span class="b red">' + TX().sold + '</span>');
+      else { if (it.tag) mc.push('<span class="b tg">' + esc(it.tag) + '</span>'); if (it.featured) mc.push('<span class="b tg2">★ Recomendado</span>'); }
+      meta = mc.length ? '<div class="meta">' + mc.join('') + '</div>' : '';
+    }
     var vars = '';
     if (inl && hasV(it) && !it.soldOut) {
       vars = '<div class="vars"><p class="lbl">Elige tu presentación:</p><div class="vgrid">' + it.variants.map(function (v, k) {
@@ -138,7 +172,7 @@
     }
     return '<li data-card="' + esc(it.id) + '"><article class="card' + (it.soldOut ? ' is-sold' : '') + (img ? '' : ' noimg') + '">' + media +
       '<div class="c-body"><div class="c-top"><h3 class="c-name"><button type="button" data-act="open" data-id="' + esc(it.id) + '">' + esc(it.name) + '</button></h3>' + priceHtml(it, inl ? vi : null) + '</div>' +
-      (it.desc ? '<p class="c-desc">' + esc(it.desc) + '</p>' : '') + vars +
+      meta + (it.desc ? '<p class="c-desc">' + esc(it.desc) + '</p>' : '') + vars +
       '<div class="c-act">' + actionHtml(it, vi) + '</div></div></article></li>';
   }
   function visibleSections() {
@@ -158,7 +192,7 @@
     if (!v.length) {
       var fav = S.f === 'fav' && !S.q;
       return '<div class="empty"><b>' + (fav ? 'Aún no tienes favoritos' : S.q ? 'No encontramos “' + esc(S.q) + '”' : 'Aún no hay productos') + '</b><p>' + (fav ? 'Toca el corazón de un plato para guardarlo aquí.' : S.q || S.f !== 'all' ? 'Prueba otra categoría o limpia el buscador.' : 'Vuelve en un momento.') + '</p>' +
-        (S.q || S.f !== 'all' ? '<button class="cbtn add" type="button" data-act="reset" style="max-width:260px;margin:12px auto 0">Ver toda la ' + esc(S.cat.title.toLowerCase()) + '</button>' : '') + '</div>';
+        (S.q || S.f !== 'all' ? '<button class="cbtn add" type="button" data-act="reset" style="max-width:260px;margin:12px auto 0">Ver todo</button>' : '') + '</div>';
     }
     return v.map(function (s) {
       return '<section class="sec" id="sec-' + esc(s.id) + '"><h2>' + esc(S.f === 'fav' ? 'Mis favoritos' : s.name) + '<small>' + s.items.length + '</small></h2><ul class="list">' + s.items.map(card).join('') + '</ul></section>';
@@ -174,19 +208,19 @@
   }
   function infoHtml() {
     var c = S.cat, a = [];
-    if (cartOn()) {
+    if (cartOn() && !svc()) {
       if (c.delivery) a.push('<li>' + ic('bike') + 'Delivery' + (c.deliveryFee ? ' ' + money(c.deliveryFee) : '') + '</li>');
       if (c.pickup) a.push('<li>' + ic('shop') + 'Recojo en local</li>');
     }
-    if (c.deliveryNote) a.push('<li>' + esc(c.deliveryNote) + '</li>');
+    if (c.deliveryNote) a.push('<li>' + (svc() ? ic('location') : '') + esc(c.deliveryNote) + '</li>');
     return a.length ? '<ul class="info">' + a.join('') + '</ul>' : '';
   }
   function statusHtml() {
-    if (closed()) return '<span class="pill off"><i></i>Cerrado por hoy</span>';
-    return cartOn() ? '<span class="pill on"><i></i>Abierto</span>' : '';
+    if (closed()) return '<span class="pill off"><i></i>' + TX().closed + '</span>';
+    return cartOn() ? '<span class="pill on"><i></i>' + TX().open + '</span>' : '';
   }
   function bannerHtml() {
-    if (closed()) return '<div class="notice" role="status"><b>🔒 Cerrado por hoy</b><span>' + esc(S.cat.closedMsg || 'Volvemos pronto. Puedes ver la ' + S.cat.title.toLowerCase() + ', pero por ahora no recibimos pedidos.') + '</span></div>';
+    if (closed()) return '<div class="notice" role="status"><b>🔒 ' + TX().closed + '</b><span>' + esc(S.cat.closedMsg || 'Volvemos pronto. Puedes ver ' + (svc() ? 'los servicios' : 'la ' + S.cat.title.toLowerCase()) + ', pero por ahora no recibimos ' + (svc() ? 'reservas' : 'pedidos') + '.') + '</span></div>';
     if (!bannerOn()) return '';
     var t = S.cat.bannerEnds ? cd() : '';
     return '<div class="promo" role="status"><span class="fl">⚡</span><b>' + esc(S.cat.bannerText) + '</b>' + (t ? '<span class="cd">Termina en <time id="bcd">' + t + '</time></span>' : '') + '</div>';
@@ -196,23 +230,23 @@
     var ls = (l.lines || []).map(function (x) { var it = find(x.id); return it && !it.soldOut ? { it: it, qty: x.qty } : null; }).filter(Boolean);
     if (!ls.length || count()) return '';
     var tot = ls.reduce(function (n, x) { return n + x.qty * unit(x.it, 0); }, 0);
-    return '<div class="again"><div><p class="lbl">⚡ Pedido exprés</p><p class="t">Último pedido: ' + ls.map(function (x) { return x.qty + '× ' + esc(x.it.name); }).join(', ') + '</p></div><button type="button" class="cbtn add" data-act="again">' + ic('redo') + 'Repetir en 1 toque</button></div>';
+    return '<div class="again"><div><p class="lbl">⚡ ' + (svc() ? 'Reserva exprés' : 'Pedido exprés') + '</p><p class="t">' + (svc() ? 'Tu última reserva: ' : 'Último pedido: ') + ls.map(function (x) { return x.qty + '× ' + esc(x.it.name); }).join(', ') + '</p></div><button type="button" class="cbtn add" data-act="again">' + ic('redo') + TX().again + '</button></div>';
   }
   function cartbarHtml() {
     var n = count();
     if (!canOrder() || !n) return '';
-    return '<div class="cartbar" id="cartbar"><button type="button" data-act="cart"><span class="n">' + n + '</span><span class="l">Ver mi pedido</span><span class="t">' + money(sub()) + '</span></button></div>';
+    return '<div class="cartbar" id="cartbar"><button type="button" data-act="cart"><span class="n">' + n + '</span><span class="l">' + TX().bar + '</span><span class="t">' + money(sub()) + '</span></button></div>';
   }
   function shell() {
     var c = S.cat, b = S.brand;
-    app.className = 'm-' + (c.layout === 'grid' || c.layout === 'list' ? c.layout : 'cards');
+    app.className = 'm-' + (c.layout === 'grid' || c.layout === 'list' ? c.layout : 'cards') + (svc() ? ' svc' : '');
     app.innerHTML =
       '<header class="hero"><div class="wrap">' + (S.preview ? '' : '<a class="back" href="/p/' + esc(b.slug) + '">' + ic('back') + 'Tarjeta</a>') +
       '<div class="brand">' + (b.avatar ? '<img class="logo" src="' + esc(b.avatar) + '" alt="">' : '<div class="logo" aria-hidden="true">' + esc((b.name || '?').charAt(0).toUpperCase()) + '</div>') +
       '<div class="bt"><h1>' + esc(c.title) + '</h1><p class="by">' + esc(b.name) + '</p></div><span id="stat">' + statusHtml() + '</span></div>' +
       (c.welcome ? '<p class="welcome">' + esc(c.welcome) + '</p>' : '') + infoHtml() + '</div></header>' +
       '<div class="wrap top"><div id="bnr">' + bannerHtml() + '</div><div id="again">' + lastHtml() + '</div></div>' +
-      '<div class="bar"><div class="wrap"><label class="search"><span class="sr">Buscar en la ' + esc(c.title.toLowerCase()) + '</span>' + ic('search') + '<input id="q" type="search" placeholder="Buscar en la ' + esc(c.title.toLowerCase()) + '…" autocomplete="off" enterkeyhint="search" value="' + esc(S.q) + '"></label>' +
+      '<div class="bar"><div class="wrap"><label class="search"><span class="sr">Buscar en ' + esc(c.title.toLowerCase()) + '</span>' + ic('search') + '<input id="q" type="search" placeholder="Buscar en ' + esc(c.title.toLowerCase()) + '…" autocomplete="off" enterkeyhint="search" value="' + esc(S.q) + '"></label>' +
       '<div class="cats" id="cats" role="group" aria-label="Categorías">' + chipsRowHtml() + '</div></div></div>' +
       '<main class="wrap" id="secs">' + secsHtml() + '</main>' +
       '<footer class="foot wrap">' + esc(b.name) + '</footer>' +
@@ -240,6 +274,7 @@
   // ---------- Hojas (producto y pedido) ----------
   function openLayer(html, side) {
     lastFocus = document.activeElement;
+    var tz = $('.toast'); if (tz) tz.remove();
     var l = $('#layer');
     l.innerHTML = '<div class="veil' + (side ? ' side' : '') + '" data-act="veil"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlgt">' + html + '</div></div>';
     document.documentElement.classList.add('lock');
@@ -255,17 +290,17 @@
     var price = unit(it, sh.vi), can = canOrder() && !it.soldOut, max = room(it);
     var h = '<div class="grab"></div><div class="sheet-in"><button class="x" type="button" data-act="close" aria-label="Cerrar">' + ic('close') + '</button><div class="sheet-scroll">' +
       (it.image ? '<img class="d-img" src="' + esc(it.image) + '" alt="' + esc(it.name) + '">' : '') +
-      '<div class="d-body"><div class="d-bad">' + badges(it) + (it.serves ? '<span class="b soft">' + esc(it.serves) + '</span>' : '') + '</div>' +
+      '<div class="d-body"><div class="d-bad">' + badges(it) + (it.serves ? '<span class="b soft">' + (svc() ? ic('clock') : '') + esc(it.serves) + '</span>' : '') + '</div>' +
       '<div class="d-top"><h3 id="dlgt">' + esc(it.name) + '</h3>' + (hasV(it) ? '<span class="price">' + money(price) + '</span>' : priceHtml(it)) + '</div>' + (it.desc ? '<p class="d-desc">' + esc(it.desc) + '</p>' : '') +
-      (hasV(it) ? '<fieldset class="opts"><legend>Elige tu presentación</legend>' + it.variants.map(function (v, i) { return '<label class="opt"><input type="radio" name="var" data-f="svar" value="' + i + '"' + (i === sh.vi ? ' checked' : '') + '><span>' + esc(v.name) + '</span><b>' + money(v.price) + '</b></label>'; }).join('') + '</fieldset>' : '') +
+      (hasV(it) ? '<fieldset class="opts"><legend>' + TX().opt + '</legend>' + it.variants.map(function (v, i) { return '<label class="opt"><input type="radio" name="var" data-f="svar" value="' + i + '"' + (i === sh.vi ? ' checked' : '') + '><span>' + esc(v.name) + '</span><b>' + money(v.price) + '</b></label>'; }).join('') + '</fieldset>' : '') +
       (can && it.spice ? '<fieldset class="opts spice"><legend>Nivel de picante</legend><div class="sp">' + SPICES.map(function (s) { return '<label><input type="radio" name="sp" data-f="ssp" value="' + esc(s[0]) + '"' + (s[0] === sh.sp ? ' checked' : '') + '><span>' + s[1] + '<br>' + s[0] + '</span></label>'; }).join('') + '</div></fieldset>' : '') +
-      (can ? '<label class="fld"><span>Indicaciones (opcional)</span><textarea data-f="snote" rows="2" maxlength="120" placeholder="Ej.: sin cebolla, bien cocido…">' + esc(sh.note) + '</textarea></label>' : '') +
+      (can ? '<label class="fld"><span>Indicaciones (opcional)</span><textarea data-f="snote" rows="2" maxlength="120" placeholder="' + (svc() ? 'Ej.: degradado bajo, piel sensible…' : 'Ej.: sin cebolla, bien cocido…') + '">' + esc(sh.note) + '</textarea></label>' : '') +
       (it.preorder && can ? '<p class="hint">📅 Se prepara por encargo, con ' + it.preorder + (it.preorder === 1 ? ' día' : ' días') + ' de anticipación. Elegirás la fecha al enviar el pedido.</p>' : '') +
-      (it.soldOut ? '<p class="hint"><b>Este producto está agotado por hoy.</b></p>' : '') + (closed() && cartOn() && !it.soldOut ? '<p class="hint"><b>Estamos cerrados por hoy.</b> Por ahora no recibimos pedidos.</p>' : '') + '</div></div>';
+      (it.soldOut ? '<p class="hint"><b>' + (svc() ? 'Este servicio no está disponible por ahora.' : 'Este producto está agotado por hoy.') + '</b></p>' : '') + (closed() && cartOn() && !it.soldOut ? '<p class="hint"><b>' + (svc() ? 'Hoy no tomamos reservas.' : 'Estamos cerrados por hoy.') + '</b> Por ahora no recibimos ' + (svc() ? 'reservas' : 'pedidos') + '.</p>' : '') + '</div></div>';
     if (can) {
       if (max <= 0) h += '<div class="sheet-foot"><button class="cbtn off grow" type="button" disabled>Ya tienes todo lo disponible en tu pedido</button></div>';
       else h += '<div class="sheet-foot"><div class="qty" role="group" aria-label="Cantidad"><button type="button" data-act="sq" data-d="-1" aria-label="Menos"' + (sh.qty <= 1 ? ' disabled' : '') + '>−</button><output aria-live="polite">' + sh.qty + '</output><button type="button" data-act="sq" data-d="1" aria-label="Más"' + (sh.qty >= max ? ' disabled' : '') + '>+</button></div>' +
-        '<button class="cbtn add grow" type="button" data-act="sadd">Agregar · ' + money(price * sh.qty) + '</button></div>';
+        '<button class="cbtn add grow" type="button" data-act="sadd">' + (svc() ? 'Reservar' : 'Agregar') + ' · ' + money(price * sh.qty) + '</button></div>';
     }
     return h + '</div>';
   }
@@ -299,13 +334,15 @@
   }
 
   // ---------- Pedido (ticket) ----------
+  function needDate() { return svc() || maxPre() > 0; }
   function maxPre() { return lines().reduce(function (n, l) { return Math.max(n, l.it.preorder || 0); }, 0); }
   function isoDay(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function minDate() { var d = new Date(); d.setDate(d.getDate() + maxPre()); return isoDay(d); }
+  function totalMin() { var t = 0, ok = true; lines().forEach(function (l) { var m = mins(l.it.serves); if (!m) ok = false; t += m * l.qty; }); return ok ? t : 0; }
   function cartHtml() {
     var ls = lines(), f = S.form, total = sub() + fee();
-    var h = '<div class="sheet-in"><div class="grab"></div><div class="ticket-top"><h3 id="dlgt">Tu pedido</h3><button class="x" type="button" data-act="close" aria-label="Cerrar">' + ic('close') + '</button></div><div class="sheet-scroll">';
-    if (!ls.length) return h + '<div class="empty"><b>Tu pedido está vacío</b><p>Agrega productos de la ' + esc(S.cat.title.toLowerCase()) + '.</p></div></div><div class="sheet-foot"><button class="cbtn add grow" type="button" data-act="close">Ver ' + esc(S.cat.title.toLowerCase()) + '</button></div></div>';
+    var h = '<div class="sheet-in"><div class="grab"></div><div class="ticket-top"><h3 id="dlgt">' + TX().cart + '</h3><button class="x" type="button" data-act="close" aria-label="Cerrar">' + ic('close') + '</button></div><div class="sheet-scroll">';
+    if (!ls.length) return h + '<div class="empty"><b>' + TX().empty + '</b><p>' + TX().emptyHint + '</p></div></div><div class="sheet-foot"><button class="cbtn add grow" type="button" data-act="close">Ver ' + esc(S.cat.title.toLowerCase()) + '</button></div></div>';
     h += '<ul class="lines">' + ls.map(function (l) {
       var extra = [l.vn, l.sp].filter(Boolean).join(' · ');
       return '<li class="line"><div><b>' + esc(l.it.name) + '</b>' + (extra ? '<div class="var">' + esc(extra) + '</div>' : '') + '</div><div class="lt">' + money(l.price * l.qty) + '</div>' +
@@ -317,11 +354,12 @@
     h += '<div class="stub"><label class="fld" style="margin-top:0"><span>Tu nombre</span><input data-f="name" type="text" autocomplete="name" maxlength="60" value="' + esc(f.name) + '" placeholder="Nombre y apellido"></label>';
     if (modes.length > 1) h += '<fieldset class="fld" style="border:0;padding:0;margin:14px 0 0;min-width:0"><legend>¿Cómo lo recibes?</legend><div class="seg">' + modes.map(function (m) { return '<label><input type="radio" name="mode" data-f="mode" value="' + m[0] + '"' + (f.mode === m[0] ? ' checked' : '') + '><span>' + m[1] + '</span></label>'; }).join('') + '</div></fieldset>';
     if (f.mode === 'delivery' && c.delivery) h += '<label class="fld"><span>Dirección</span><input data-f="addr" type="text" autocomplete="street-address" maxlength="120" value="' + esc(f.addr) + '" placeholder="Calle, número, distrito"></label><label class="fld"><span>Referencia (opcional)</span><input data-f="ref" type="text" maxlength="80" value="' + esc(f.ref) + '" placeholder="Frente al parque, casa verde…"></label>';
-    if (maxPre()) h += '<label class="fld"><span>📅 Fecha de entrega (hay platos por encargo)</span><input data-f="date" type="date" min="' + minDate() + '" value="' + esc(f.date) + '"></label><p class="hint" style="margin:6px 0 0">Mínimo ' + maxPre() + (maxPre() === 1 ? ' día' : ' días') + ' de anticipación.</p>';
-    h += '<label class="fld"><span>Comentarios para el pedido (opcional)</span><textarea data-f="note" rows="2" maxlength="160" placeholder="Ej.: pago con Yape, cambio de S/ 100…">' + esc(f.note) + '</textarea></label>' +
-      '<div class="tot"><div><span>Subtotal</span><span>' + money(sub()) + '</span></div>' + (fee() ? '<div><span>Delivery</span><span>' + money(fee()) + '</span></div>' : '') + '<div class="g"><span>Total</span><span>' + money(total) + '</span></div></div>' +
-      '<p class="err" id="err" role="alert"></p>' + (!S.brand.wa ? '<p class="hint">Este negocio aún no configuró su WhatsApp. Puedes copiar el pedido y enviarlo por tu cuenta.</p>' : '<p class="hint">Se abrirá WhatsApp con tu pedido listo. Tú lo envías.</p>') + '</div></div>' +
-      '<div class="sheet-foot"><button class="btn ghost" type="button" data-act="copy" aria-label="Copiar pedido">' + ic('copy') + '</button><button class="btn wa grow" type="button" data-act="send"' + (S.brand.wa ? '' : ' disabled') + '>' + ic('wa') + 'Enviar por WhatsApp</button></div></div>';
+    if (svc()) h += '<div class="two"><label class="fld"><span>📅 Día</span><input data-f="date" type="date" min="' + minDate() + '" value="' + esc(f.date) + '"></label><label class="fld"><span>🕒 Hora</span><input data-f="time" type="time" value="' + esc(f.time) + '"></label></div><label class="fld"><span>Con quién (opcional)</span><input data-f="pro" type="text" maxlength="60" value="' + esc(f.pro) + '" placeholder="Barbero o especialista de preferencia"></label>';
+    else if (maxPre()) h += '<label class="fld"><span>📅 Fecha de entrega (hay platos por encargo)</span><input data-f="date" type="date" min="' + minDate() + '" value="' + esc(f.date) + '"></label><p class="hint" style="margin:6px 0 0">Mínimo ' + maxPre() + (maxPre() === 1 ? ' día' : ' días') + ' de anticipación.</p>';
+    h += '<label class="fld"><span>' + (svc() ? 'Comentarios (opcional)' : 'Comentarios para el pedido (opcional)') + '</span><textarea data-f="note" rows="2" maxlength="160" placeholder="' + (svc() ? 'Ej.: llegaré 5 minutos antes' : 'Ej.: pago con Yape, cambio de S/ 100…') + '">' + esc(f.note) + '</textarea></label>' +
+      '<div class="tot">' + (svc() && totalMin() ? '<div><span>Duración aproximada</span><span>' + fmtMin(totalMin()) + '</span></div>' : '') + '<div><span>Subtotal</span><span>' + money(sub()) + '</span></div>' + (fee() ? '<div><span>Delivery</span><span>' + money(fee()) + '</span></div>' : '') + '<div class="g"><span>Total</span><span>' + money(total) + '</span></div></div>' +
+      '<p class="err" id="err" role="alert"></p>' + (!S.brand.wa ? '<p class="hint">Este negocio aún no configuró su WhatsApp. Puedes copiar el pedido y enviarlo por tu cuenta.</p>' : '<p class="hint">Se abrirá WhatsApp con tu ' + (svc() ? 'reserva' : 'pedido') + ' listo. Tú lo envías.</p>') + '</div></div>' +
+      '<div class="sheet-foot"><button class="btn ghost" type="button" data-act="copy" aria-label="Copiar">' + ic('copy') + '</button><button class="btn wa grow" type="button" data-act="send"' + (S.brand.wa ? '' : ' disabled') + '>' + ic('wa') + TX().send + '</button></div></div>';
     return h;
   }
   function openCart() { S.view = 'cart'; openLayer(cartHtml(), true); }
@@ -334,12 +372,18 @@
 
   function orderText() {
     var c = S.cat, f = S.form, ls = lines(), t = [];
-    t.push((c.orderIntro || 'Hola, quiero hacer este pedido:') + ' *' + S.brand.name + '*', '');
+    t.push((c.orderIntro || (svc() ? 'Hola, quiero reservar una cita:' : 'Hola, quiero hacer este pedido:')) + ' *' + S.brand.name + '*', '');
     t.push('*Cliente:* ' + (f.name || '—'));
-    if (c.delivery && f.mode === 'delivery') t.push('*Entrega:* Delivery' + (f.addr ? ' – ' + f.addr : '') + (f.ref ? ' (' + f.ref + ')' : '')); else t.push('*Entrega:* Recojo en local');
-    if (maxPre() && f.date) t.push('*Para el día:* ' + f.date.split('-').reverse().join('/'));
-    t.push('', '*Pedido*');
+    if (svc()) {
+      t.push('*Día:* ' + (f.date ? f.date.split('-').reverse().join('/') : '—') + (f.time ? ' a las ' + f.time : ''));
+      if (f.pro) t.push('*Con:* ' + f.pro);
+    } else {
+      if (c.delivery && f.mode === 'delivery') t.push('*Entrega:* Delivery' + (f.addr ? ' – ' + f.addr : '') + (f.ref ? ' (' + f.ref + ')' : '')); else t.push('*Entrega:* Recojo en local');
+      if (maxPre() && f.date) t.push('*Para el día:* ' + f.date.split('-').reverse().join('/'));
+    }
+    t.push('', '*' + TX().order + '*');
     ls.forEach(function (l) { var ex = [l.vn, l.sp].filter(Boolean).join(', '); t.push(l.qty + ' x ' + l.it.name + (ex ? ' (' + ex + ')' : '') + ' – ' + money(l.price * l.qty)); if (l.note) t.push('   _' + l.note + '_'); });
+    if (svc() && totalMin()) t.push('', 'Duración aprox.: ' + fmtMin(totalMin()));
     t.push('', 'Subtotal: ' + money(sub()));
     if (fee()) t.push('Delivery: ' + money(fee()));
     t.push('*Total: ' + money(sub() + fee()) + '*');
@@ -348,9 +392,10 @@
   }
   function validate() {
     var f = S.form, e = $('#err'), need = null;
-    var msg = !lines().length ? 'Agrega al menos un producto.' : closed() ? 'Estamos cerrados por hoy.' : !f.name.trim() ? (need = '[data-f="name"]', 'Escribe tu nombre.') :
+    var msg = !lines().length ? (svc() ? 'Agrega al menos un servicio.' : 'Agrega al menos un producto.') : closed() ? TX().closed + '.' : !f.name.trim() ? (need = '[data-f="name"]', 'Escribe tu nombre.') :
       (S.cat.delivery && f.mode === 'delivery' && !f.addr.trim()) ? (need = '[data-f="addr"]', 'Escribe la dirección de entrega.') :
-      (maxPre() && (!f.date || f.date < minDate())) ? (need = '[data-f="date"]', 'Elige una fecha de entrega (mínimo ' + maxPre() + (maxPre() === 1 ? ' día' : ' días') + ' desde hoy).') : '';
+      (needDate() && (!f.date || f.date < minDate())) ? (need = '[data-f="date"]', svc() ? 'Elige el día de tu cita.' : 'Elige una fecha de entrega (mínimo ' + maxPre() + (maxPre() === 1 ? ' día' : ' días') + ' desde hoy).') :
+      (svc() && !f.time) ? (need = '[data-f="time"]', 'Elige la hora que prefieres.') : '';
     if (e) e.textContent = msg;
     if (msg && need) { var fld = $(need); if (fld) fld.focus(); }
     return !msg;

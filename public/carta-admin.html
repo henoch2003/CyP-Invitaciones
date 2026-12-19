@@ -48,6 +48,15 @@
 .start button:hover { border-color: var(--pri2); }
 .start b { display: block; font-size: 1.05rem; margin-bottom: 2px; }
 .start small { color: var(--mut); }
+/* plantillas */
+.tpls { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tplb { text-align: left; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; display: grid; gap: 4px; align-content: start; min-height: 96px; }
+.tplb[aria-pressed="true"] { border-color: var(--pri2); box-shadow: 0 0 0 3px rgba(31, 42, 68, .12); }
+.tplb b { font-size: .95rem; } .tplb small { color: var(--mut); line-height: 1.3; font-size: .78rem; }
+.tplb .dots { display: flex; } .tplb .dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); margin-right: -6px; }
+@media (max-width: 560px) { .tpls { grid-template-columns: 1fr; } .tplb { min-height: 0; } }
+.qhead.nostock, .qrow.nostock { grid-template-columns: minmax(0, 1fr) 100px auto; }
+@media (max-width: 520px) { .qrow.nostock { grid-template-columns: minmax(0, 1fr) 96px; } }
 /* pestaña Hoy */
 .live { display: grid; gap: 12px; }
 .state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #e8f6ee; border: 1px solid #bfe3cd; }
@@ -102,7 +111,7 @@
 (function () {
   var $ = P.$, esc = P.esc;
   var Q = (location.search.match(/[?&]c=([\w]+)/) || [])[1]; Q = Q ? '?c=' + Q : '';
-  var S = { card: null, cat: null, brand: {}, limits: {}, suggest: {}, modeText: {}, blobReady: true, colors: {}, role: 'client', tab: 'live', closed: {}, open: {}, pw: '', started: false };
+  var S = { starters: {}, templates: {}, card: null, cat: null, brand: {}, limits: {}, suggest: {}, modeText: {}, blobReady: true, colors: {}, role: 'client', tab: 'live', closed: {}, open: {}, pw: '', started: false };
   var COLORS = ['#e65127', '#d63a1f', '#e8590c', '#e0a800', '#2f9e44', '#0b7285', '#1c4fd6', '#7048e8', '#c2255c', '#1f2a44'];
   var COLORS2 = ['#0a2239', '#1f2a44', '#14532d', '#4a1d2f', '#3b2a1a', '#111111', '#1c4fd6', '#0b7285'];
   var dirty = false, saving = false, saveT = null, frameReady = false;
@@ -148,25 +157,26 @@
     return '<div class="field"><label>' + label + '</label>' + inp + (o.hint ? '<small>' + o.hint + '</small>' : '') + '</div>';
   }
   function sw(label, key, hint) { return '<label class="switch" style="margin-bottom:10px;align-items:flex-start"><input type="checkbox" data-f="cfgb" data-k="' + key + '"' + (S.cat[key] !== false ? ' checked' : '') + ' style="margin-top:3px"><span>' + label + (hint ? '<br><small class="warn" style="color:var(--mut)">' + hint + '</small>' : '') + '</span></label>'; }
+  function isSvc() { return S.cat && S.cat.mode === 'service'; }
   function swx(label, key, hint) { return '<label class="switch" style="margin-bottom:10px;align-items:flex-start"><input type="checkbox" data-f="cfgb" data-k="' + key + '"' + (S.cat[key] ? ' checked' : '') + ' style="margin-top:3px"><span>' + label + (hint ? '<br><small class="warn" style="color:var(--mut)">' + hint + '</small>' : '') + '</span></label>'; }
   function seg(key, opts) { return '<div class="seg" role="group">' + opts.map(function (o) { return '<button type="button" data-act="set" data-k="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (S.cat[key] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
 
   function prodHtml(s, i, sec, it) {
     var k = it.id, open = S.open[k], hasV = it.variants && it.variants.length, a = ' data-s="' + s + '" data-i="' + i + '"';
     var h = '<div class="prod' + (it.soldOut ? ' sold' : '') + '"><button type="button" class="th' + (it.image ? ' has' : '') + '" data-act="up-img"' + a + ' style="' + (it.image ? "background-image:url('" + esc(it.image) + "')" : '') + '" aria-label="' + (it.image ? 'Cambiar foto' : 'Subir foto') + '">' + (it.image ? '' : '<span class="pl">＋</span>Foto') + '</button>' +
-      '<div class="pf"><input type="text" data-f="iname"' + a + ' value="' + esc(it.name) + '" maxlength="80" placeholder="Nombre del producto" aria-label="Nombre del producto">' +
+      '<div class="pf"><input type="text" data-f="iname"' + a + ' value="' + esc(it.name) + '" maxlength="80" placeholder="' + (isSvc() ? 'Nombre del servicio' : 'Nombre del producto') + '" aria-label="' + (isSvc() ? 'Nombre del servicio' : 'Nombre del producto') + '">' +
       '<div class="pr">' + (hasV ? '<span class="from">Precio según opción</span>' : '<div class="money"><i>' + esc(S.cat.currency) + '</i><input type="text" inputmode="decimal" data-f="iprice"' + a + ' value="' + esc(it.price == null ? '' : it.price) + '" placeholder="0.00" aria-label="Precio"></div>') +
-      '<label class="switch sw"><input type="checkbox" data-f="isold"' + a + (it.soldOut ? ' checked' : '') + '> Agotado</label></div></div>' +
+      '<label class="switch sw"><input type="checkbox" data-f="isold"' + a + (it.soldOut ? ' checked' : '') + '> ' + (isSvc() ? 'No disponible' : 'Agotado') + '</label></div></div>' +
       '<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="toggle"' + a + ' aria-expanded="' + !!open + '">' + (open ? 'Menos opciones' : 'Descripción, opciones y más') + '</button>' +
       '<button class="btn sm mini" type="button" data-act="mv-item" data-d="-1"' + a + (i === 0 ? ' disabled' : '') + ' aria-label="Subir">↑</button><button class="btn sm mini" type="button" data-act="mv-item" data-d="1"' + a + (i === sec.items.length - 1 ? ' disabled' : '') + ' aria-label="Bajar">↓</button></div>';
     if (open) {
       h += '<div class="more"><div class="field"><label>Descripción</label><textarea data-f="idesc"' + a + ' rows="3" maxlength="300" placeholder="Ingredientes, tamaño, material…">' + esc(it.desc) + '</textarea></div>' +
         '<div class="two"><div class="field"><label>Etiqueta (opcional)</label><input type="text" data-f="itag"' + a + ' value="' + esc(it.tag) + '" maxlength="24" placeholder="Nuevo, El favorito, Oferta…"></div>' +
-        '<div class="field"><label>Para cuántos / porción</label><input type="text" data-f="iserves"' + a + ' value="' + esc(it.serves) + '" maxlength="40" placeholder="1–2 personas"></div></div>' +
-        '<div class="two"><div class="field"><label>Porciones disponibles hoy</label><input type="text" inputmode="numeric" data-f="istock"' + a + ' value="' + esc(it.stock == null ? '' : it.stock) + '" maxlength="2" placeholder="Sin límite"><small>Si pones un número, la carta avisa “¡Solo quedan N!” y no deja pedir de más.</small></div>' +
-        '<div class="field"><label>Por encargo (días antes)</label><input type="text" inputmode="numeric" data-f="ipre"' + a + ' value="' + esc(it.preorder || '') + '" maxlength="1" placeholder="0 = al momento"><small>El cliente elige la fecha de entrega.</small></div></div>' +
-        '<div class="mrow" style="margin-bottom:10px"><label class="switch"><input type="checkbox" data-f="ifeat"' + a + (it.featured ? ' checked' : '') + '> 🔥 Destacado</label>' + (S.cat.mode === 'food' ? '<label class="switch"><input type="checkbox" data-f="ispice"' + a + (it.spice ? ' checked' : '') + '> 🌶️ Elegir nivel de picante</label>' : '') + '</div>' +
-        '<div class="field"><label>Tamaños, tallas u opciones con precio</label><small>Ej.: ¼ pollo S/ 18, ½ pollo S/ 34. Si agregas opciones, el cliente elige una y el precio de arriba ya no se usa.</small></div>';
+        '<div class="field"><label>' + (isSvc() ? 'Duración' : 'Para cuántos / porción') + '</label><input type="text" data-f="iserves"' + a + ' value="' + esc(it.serves) + '" maxlength="40" placeholder="' + (isSvc() ? '45 min' : '1–2 personas') + '">' + (isSvc() ? '<small>Con “45 min” o “1 h 30 min” la reserva suma la duración total.</small>' : '') + '</div></div>' +
+        (isSvc() ? '' : '<div class="two"><div class="field"><label>Porciones disponibles hoy</label><input type="text" inputmode="numeric" data-f="istock"' + a + ' value="' + esc(it.stock == null ? '' : it.stock) + '" maxlength="2" placeholder="Sin límite"><small>Si pones un número, la carta avisa “¡Solo quedan N!” y no deja pedir de más.</small></div>' +
+        '<div class="field"><label>Por encargo (días antes)</label><input type="text" inputmode="numeric" data-f="ipre"' + a + ' value="' + esc(it.preorder || '') + '" maxlength="1" placeholder="0 = al momento"><small>El cliente elige la fecha de entrega.</small></div></div>') +
+        '<div class="mrow" style="margin-bottom:10px"><label class="switch"><input type="checkbox" data-f="ifeat"' + a + (it.featured ? ' checked' : '') + '> ' + (isSvc() ? '★ Recomendado' : '🔥 Destacado') + '</label>' + (S.cat.mode === 'food' ? '<label class="switch"><input type="checkbox" data-f="ispice"' + a + (it.spice ? ' checked' : '') + '> 🌶️ Elegir nivel de picante</label>' : '') + '</div>' +
+        '<div class="field"><label>' + (isSvc() ? 'Opciones con precio' : 'Tamaños, tallas u opciones con precio') + '</label><small>' + (isSvc() ? 'Ej.: Masaje 30 min S/ 55, 60 min S/ 95. El cliente elige una y el precio de arriba ya no se usa.' : 'Ej.: ¼ pollo S/ 18, ½ pollo S/ 34. Si agregas opciones, el cliente elige una y el precio de arriba ya no se usa.') + '</small></div>';
       (it.variants || []).forEach(function (v, j) {
         h += '<div class="vrow"><input type="text" data-f="vname"' + a + ' data-v="' + j + '" value="' + esc(v.name) + '" maxlength="40" placeholder="Ej.: 1/2 pollo" aria-label="Nombre de la opción"><input type="text" inputmode="decimal" data-f="vprice"' + a + ' data-v="' + j + '" value="' + esc(v.price) + '" placeholder="0.00" aria-label="Precio de la opción"><button type="button" class="btn sm bad mini" data-act="del-var"' + a + ' data-v="' + j + '" aria-label="Quitar opción">✕</button></div>';
       });
@@ -188,29 +198,29 @@
   function liveView() {
     var c = S.cat, h = '';
     if (c.__new && !c.sections.length && !S.started) return itemsView();
-    h += '<section class="box"><h2>Hoy en el local</h2><p class="hint">Cambios rápidos del día. Se ven al instante en tu ' + esc(c.title.toLowerCase()) + '.</p><div class="live">' +
-      '<div class="state' + (c.closed ? ' off' : '') + '"><div class="grow"><b>' + (c.closed ? '🔒 Cerrado por hoy' : '🟢 Abierto') + '</b><br><small style="color:var(--mut)">' + (c.closed ? 'Tus clientes ven la ' + esc(c.title.toLowerCase()) + ' pero no pueden pedir.' : 'Tus clientes pueden pedir con normalidad.') + '</small></div>' +
-      '<button type="button" class="big" data-act="toggle-closed">' + (c.closed ? 'Volver a abrir' : 'Cerrar por hoy') + '</button></div>' +
-      (c.closed ? '<div class="field"><label>Mensaje para tus clientes</label><input type="text" data-f="cfg" data-k="closedMsg" maxlength="160" value="' + esc(c.closedMsg) + '" placeholder="Volvemos mañana con pescado fresco del día."></div>' : '') +
+    h += '<section class="box"><h2>' + (isSvc() ? 'Reservas de hoy' : 'Hoy en el local') + '</h2><p class="hint">Cambios rápidos del día. Se ven al instante en tu ' + esc(c.title.toLowerCase()) + '.</p><div class="live">' +
+      '<div class="state' + (c.closed ? ' off' : '') + '"><div class="grow"><b>' + (c.closed ? (isSvc() ? '🔒 Sin reservas por hoy' : '🔒 Cerrado por hoy') : (isSvc() ? '🟢 Recibiendo reservas' : '🟢 Abierto')) + '</b><br><small style="color:var(--mut)">' + (c.closed ? 'Tus clientes ven ' + (isSvc() ? 'los servicios' : 'la ' + esc(c.title.toLowerCase())) + ' pero no pueden ' + (isSvc() ? 'reservar.' : 'pedir.') : 'Tus clientes pueden ' + (isSvc() ? 'reservar' : 'pedir') + ' con normalidad.') + '</small></div>' +
+      '<button type="button" class="big" data-act="toggle-closed">' + (c.closed ? (isSvc() ? 'Abrir reservas' : 'Volver a abrir') : (isSvc() ? 'Cerrar reservas por hoy' : 'Cerrar por hoy')) + '</button></div>' +
+      (c.closed ? '<div class="field"><label>Mensaje para tus clientes</label><input type="text" data-f="cfg" data-k="closedMsg" maxlength="160" value="' + esc(c.closedMsg) + '" placeholder="' + (isSvc() ? 'Hoy no atendemos. Te esperamos mañana desde las 10:00.' : 'Volvemos mañana con pescado fresco del día.') + '"></div>' : '') +
       '</div></section>';
-    h += '<section class="box"><h2>⚡ Banner de promo</h2><p class="hint">Una franja destacada arriba de la carta, con cuenta regresiva si le pones hora de fin.</p>' + swx('Mostrar banner', 'bannerOn') +
-      fld('Texto del banner', 'bannerText', { max: 120, ph: 'Hoy: Dúo + chicha morada GRATIS' });
+    h += '<section class="box"><h2>⚡ Banner de promo</h2><p class="hint">Una franja destacada arriba de tu página, con cuenta regresiva si le pones hora de fin.</p>' + swx('Mostrar banner', 'bannerOn') +
+      fld('Texto del banner', 'bannerText', { max: 120, ph: isSvc() ? 'Esta semana: 15% en combos' : 'Hoy: Dúo + chicha morada GRATIS' });
     if (c.bannerOn) {
       var ends = c.bannerEnds ? new Date(c.bannerEnds) : null, past = ends && ends.getTime() < Date.now();
       h += '<div class="field"><label>Termina en</label><div class="chips" style="margin:0">' + [[1, '1 hora'], [3, '3 horas'], [24, '24 horas'], [0, 'Sin hora de fin']].map(function (o) { return '<button class="chipb" type="button" data-act="ban" data-h="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
         '<small>' + (ends ? (past ? '⚠️ El banner ya terminó (' : 'Termina: ') + ends.toLocaleString('es-PE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (past ? '). Elige una duración para mostrarlo de nuevo.' : '') : 'Sin hora de fin: se muestra hasta que lo apagues.') + '</small></div>';
     }
     h += '</section>';
-    h += '<section class="box"><h2>Precios y disponibilidad</h2><p class="hint">Marca lo que se agotó, ajusta precios o limita las porciones del día.</p><div class="qhead"><span>Producto</span><span>Precio</span><span>Porciones</span><span>Agotado</span></div>';
+    h += '<section class="box"><h2>Precios y disponibilidad</h2><p class="hint">' + (isSvc() ? 'Marca los servicios que hoy no se ofrecen o ajusta sus precios.' : 'Marca lo que se agotó, ajusta precios o limita las porciones del día.') + '</p><div class="qhead' + (isSvc() ? ' nostock' : '') + '"><span>' + (isSvc() ? 'Servicio' : 'Producto') + '</span><span>Precio</span>' + (isSvc() ? '' : '<span>Porciones</span>') + '<span>' + (isSvc() ? 'No disp.' : 'Agotado') + '</span></div>';
     var any = false;
     c.sections.forEach(function (sec, s) {
       if (!sec.items.length) return; any = true;
       h += '<h3 style="margin:14px 0 2px;font-size:.95rem">' + esc(sec.name) + '</h3>';
       sec.items.forEach(function (it, i) {
         var a = ' data-s="' + s + '" data-i="' + i + '"', hasV = it.variants && it.variants.length;
-        h += '<div class="qrow' + (it.soldOut ? ' sold' : '') + '"><div class="nm">' + esc(it.name || 'Sin nombre') + (hasV ? '<small>Precio según opción</small>' : '') + '</div>' +
+        h += '<div class="qrow' + (it.soldOut ? ' sold' : '') + (isSvc() ? ' nostock' : '') + '"><div class="nm">' + esc(it.name || 'Sin nombre') + (hasV ? '<small>Precio según opción</small>' : '') + '</div>' +
           (hasV ? '<span class="from">—</span>' : '<input type="text" inputmode="decimal" data-f="iprice"' + a + ' value="' + esc(it.price == null ? '' : it.price) + '" placeholder="0.00" aria-label="Precio de ' + esc(it.name) + '">') +
-          '<input type="text" inputmode="numeric" data-f="istock"' + a + ' value="' + esc(it.stock == null ? '' : it.stock) + '" maxlength="2" placeholder="∞" aria-label="Porciones de ' + esc(it.name) + '">' +
+          (isSvc() ? '' : '<input type="text" inputmode="numeric" data-f="istock"' + a + ' value="' + esc(it.stock == null ? '' : it.stock) + '" maxlength="2" placeholder="∞" aria-label="Porciones de ' + esc(it.name) + '">') +
           '<label class="switch"><input type="checkbox" data-f="isold"' + a + (it.soldOut ? ' checked' : '') + ' aria-label="Agotado: ' + esc(it.name) + '"></label></div>';
       });
     });
@@ -221,9 +231,11 @@
   function itemsView() {
     var h = '', c = S.cat;
     if (c.__new && !c.sections.length && !S.started) {
-      return '<section class="box"><h2>¿Qué vas a vender?</h2><p class="hint">Elegimos los textos y el estilo. Después puedes cambiarlo todo.</p><div class="start">' +
+      return '<section class="box"><h2>¿Qué vas a mostrar?</h2><p class="hint">Elige un modelo de partida: trae textos, colores y estilo. Después puedes cambiarlo todo.</p><div class="start">' +
         '<button type="button" data-act="start" data-v="food"><b>Restaurante o comida</b><small>Tarjetas grandes con foto, picante, porciones y encargos. Ideal para carta, menú, combos y bebidas.</small></button>' +
-        '<button type="button" data-act="start" data-v="store"><b>Tienda o productos</b><small>Cuadrícula de 2 columnas con fotos grandes. Ideal para ropa, accesorios y catálogos.</small></button></div></section>';
+        '<button type="button" data-act="start" data-v="store"><b>Tienda o productos</b><small>Cuadrícula de 2 columnas con fotos grandes. Ideal para ropa, accesorios y catálogos.</small></button>' +
+        '<button type="button" data-act="start" data-v="barber"><b>✂️ Barbería</b><small>Plantilla oscura con dorado y franja de barbero. Incluye servicios de ejemplo (cortes, barba, combos) con duración y reserva por WhatsApp.</small></button>' +
+        '<button type="button" data-act="start" data-v="spa"><b>🌿 Salón & Spa</b><small>Plantilla suave y elegante, con fotos en arco. Incluye tratamientos de ejemplo (faciales, masajes, manos y pies, paquetes).</small></button></div></section>';
     }
     h += '<section class="box"><div class="sum"><b>' + itemsCount() + ' producto' + (itemsCount() === 1 ? '' : 's') + '</b><span class="grow">' + c.sections.length + ' sección' + (c.sections.length === 1 ? '' : 'es') + '</span>' +
       '<button class="btn pri sm" type="button" data-act="add-sec"' + (c.sections.length >= S.limits.sections ? ' disabled' : '') + '>+ Nueva sección</button></div>';
@@ -238,24 +250,28 @@
   function settingsView() {
     var c = S.cat, h = '';
     h += '<section class="box"><h2>Botón y textos</h2><p class="hint">Así se llama el botón de tu tarjeta y el título de la página.</p>' +
-      fld('Nombre del botón', 'title', { max: 24, ph: 'Carta' }) + '<div class="chips" style="margin:-4px 0 12px">' + ['Carta', 'Menú', 'Catálogo', 'Tienda'].map(function (x) { return '<button class="chipb" type="button" data-act="set" data-k="title" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
-      fld('Frase del botón', 'subtitle', { max: 90, ph: 'Mira la carta y pide por WhatsApp' }) +
-      fld('Mensaje de bienvenida (opcional)', 'welcome', { area: 1, rows: 2, max: 240, ph: 'Horarios, zona de reparto, promos…' }) +
-      '<div class="field"><label>Tipo de negocio</label>' + seg('mode', [['food', 'Comida'], ['store', 'Tienda']]) + '<small>Cambia los textos sugeridos. Para el diseño usa “Apariencia”.</small></div></section>';
-    h += '<section class="box"><h2>Pedidos por WhatsApp</h2><p class="hint">Tus clientes arman su pedido y se envía a tu WhatsApp.</p>' +
-      sw('Activar carrito de compras', 'cart', 'Si lo apagas, la carta solo se muestra (sin pedidos).') +
-      fld('WhatsApp que recibe los pedidos', 'whatsapp', { type: 'tel', mode: 'tel', max: 18, ph: S.profileWa || '51987654321', hint: 'Con código de país, solo números. ' + (S.profileWa ? 'Si lo dejas vacío usamos el de tu tarjeta (' + esc(S.profileWa) + ').' : '') }) +
-      '<div class="row">' + fld('Moneda', 'currency', { max: 4, ph: 'S/' }) + fld('Costo de delivery', 'deliveryFee', { type: 'text', mode: 'decimal', max: 8, ph: '0.00', hint: '0 = sin costo.' }) + '</div>' +
-      sw('Ofrecer delivery', 'delivery') + sw('Ofrecer recojo en local', 'pickup') +
-      fld('Aviso de entrega (opcional)', 'deliveryNote', { max: 120, ph: 'Delivery gratis desde S/ 80' }) +
-      fld('Primera línea del mensaje de pedido (opcional)', 'orderIntro', { max: 120, ph: 'Hola, quiero hacer este pedido:' }) + '</section>';
-    h += '<section class="box"><h2>Apariencia</h2><p class="hint">Se adapta a tu marca: elige tu color y el estilo.</p>' +
+      fld('Nombre del botón', 'title', { max: 24, ph: isSvc() ? 'Servicios' : 'Carta' }) + '<div class="chips" style="margin:-4px 0 12px">' + (isSvc() ? ['Servicios', 'Tratamientos', 'Citas', 'Reservas'] : ['Carta', 'Menú', 'Catálogo', 'Tienda']).map(function (x) { return '<button class="chipb" type="button" data-act="set" data-k="title" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' +
+      fld('Frase del botón', 'subtitle', { max: 90, ph: isSvc() ? 'Mira los servicios y reserva tu cita por WhatsApp' : 'Mira la carta y pide por WhatsApp' }) +
+      fld('Mensaje de bienvenida (opcional)', 'welcome', { area: 1, rows: 2, max: 240, ph: isSvc() ? 'Horarios, dirección, medios de pago…' : 'Horarios, zona de reparto, promos…' }) +
+      '<div class="field"><label>Tipo de negocio</label>' + seg('mode', [['food', 'Comida'], ['store', 'Tienda'], ['service', 'Servicios y citas']]) + '<small>“Servicios y citas” cambia el carrito por una reserva con día y hora (barberías, spas, salones, consultorios…).</small></div></section>';
+    h += '<section class="box"><h2>' + (isSvc() ? 'Reservas por WhatsApp' : 'Pedidos por WhatsApp') + '</h2><p class="hint">' + (isSvc() ? 'Tus clientes eligen servicios, día y hora, y la reserva llega a tu WhatsApp.' : 'Tus clientes arman su pedido y se envía a tu WhatsApp.') + '</p>' +
+      sw(isSvc() ? 'Activar reservas' : 'Activar carrito de compras', 'cart', isSvc() ? 'Si lo apagas, solo se muestran los servicios (sin reservas).' : 'Si lo apagas, la carta solo se muestra (sin pedidos).') +
+      fld(isSvc() ? 'WhatsApp que recibe las reservas' : 'WhatsApp que recibe los pedidos', 'whatsapp', { type: 'tel', mode: 'tel', max: 18, ph: S.profileWa || '51987654321', hint: 'Con código de país, solo números. ' + (S.profileWa ? 'Si lo dejas vacío usamos el de tu tarjeta (' + esc(S.profileWa) + ').' : '') }) +
+      (isSvc() ? fld('Moneda', 'currency', { max: 4, ph: 'S/' }) + fld('Dirección y horario (se muestra arriba)', 'deliveryNote', { max: 120, ph: 'Av. Principal 123 · Lun–Sáb 10:00–21:00' })
+        : '<div class="row">' + fld('Moneda', 'currency', { max: 4, ph: 'S/' }) + fld('Costo de delivery', 'deliveryFee', { type: 'text', mode: 'decimal', max: 8, ph: '0.00', hint: '0 = sin costo.' }) + '</div>' +
+          sw('Ofrecer delivery', 'delivery') + sw('Ofrecer recojo en local', 'pickup') + fld('Aviso de entrega (opcional)', 'deliveryNote', { max: 120, ph: 'Delivery gratis desde S/ 80' })) +
+      fld(isSvc() ? 'Primera línea del mensaje de reserva (opcional)' : 'Primera línea del mensaje de pedido (opcional)', 'orderIntro', { max: 120, ph: isSvc() ? 'Hola, quiero reservar una cita:' : 'Hola, quiero hacer este pedido:' }) + '</section>';
+    h += '<section class="box"><h2>Apariencia</h2><p class="hint">Elige una plantilla y ajusta tus colores.</p>' +
+      '<div class="field"><label>Plantilla</label><div class="tpls">' + ['classic', 'barber', 'spa'].map(function (k) {
+        var t = S.templates[k] || { label: k, hint: '' }, bc = (S.colors || {})[c.mode] || {};
+        return '<button type="button" class="tplb" data-act="tpl" data-v="' + k + '" aria-pressed="' + ((c.tpl || 'classic') === k) + '"><span class="dots"><i style="background:' + (t.accent2 || bc.accent2 || '#0a2239') + '"></i><i style="background:' + (t.accent || bc.accent || '#e65127') + '"></i></span><b>' + esc(t.label) + '</b><small>' + esc(t.hint) + '</small></button>';
+      }).join('') + '</div><small>Al elegir una plantilla se aplican sus colores, fondo y estilo de productos. Después puedes cambiarlos abajo.</small></div>' +
       '<div class="field"><label>Color de tu marca</label><div class="sw-row">' + COLORS.map(function (x) { return '<button type="button" class="swatch" data-act="set" data-k="accent" data-v="' + x + '" style="background:' + x + '" aria-pressed="' + (c.accent === x) + '" aria-label="Color ' + x + '"></button>'; }).join('') +
       '<input type="color" data-f="cfg" data-k="accent" value="' + esc(c.accent) + '" aria-label="Otro color"></div></div>' +
       '<div class="field"><label>Color de apoyo (cabecera y botones oscuros)</label><div class="sw-row">' + COLORS2.map(function (x) { return '<button type="button" class="swatch" data-act="set" data-k="accent2" data-v="' + x + '" style="background:' + x + '" aria-pressed="' + (c.accent2 === x) + '" aria-label="Color de apoyo ' + x + '"></button>'; }).join('') +
       '<input type="color" data-f="cfg" data-k="accent2" value="' + esc(c.accent2 || '#0a2239') + '" aria-label="Otro color de apoyo"></div><small>En modo oscuro se usa el color de tu marca.</small></div>' +
       '<div class="field"><label>Fondo</label>' + seg('theme', [['light', 'Claro'], ['dark', 'Oscuro']]) + '</div>' +
-      '<div class="field"><label>Cómo se ven los productos</label>' + seg('layout', [['cards', 'Tarjetas'], ['grid', 'Cuadrícula'], ['list', 'Lista']]) + '<small>Tarjetas: foto grande, opciones y botón “Agregar” (ideal para comida). Cuadrícula: 2 columnas (ropa y productos). Lista: compacta, foto pequeña.</small></div></section>';
+      '<div class="field"><label>Cómo se ven ' + (isSvc() ? 'los servicios' : 'los productos') + '</label>' + seg('layout', [['cards', 'Tarjetas'], ['grid', 'Cuadrícula'], ['list', 'Lista']]) + '<small>Tarjetas: foto grande y botón de acción. Cuadrícula: 2 columnas (ropa y productos). Lista: compacta, ideal para listas de servicios con precios.</small></div></section>';
     return h;
   }
   function render() {
@@ -295,12 +311,27 @@
     if (a === 'tab') { S.tab = v; render(); return; }
     if (a === 'toggle-closed') { c.closed = !c.closed; render(); changed(); return; }
     if (a === 'ban') { var hh = +b.getAttribute('data-h'); c.bannerEnds = hh ? new Date(Date.now() + hh * 3600000).toISOString() : ''; c.bannerOn = true; render(); changed(); return; }
+    if (a === 'start' && S.starters && S.starters[v]) {
+      var st = S.starters[v];
+      ['mode', 'tpl', 'title', 'subtitle', 'orderIntro', 'delivery', 'pickup', 'theme', 'accent', 'accent2', 'layout'].forEach(function (k) { c[k] = st[k]; });
+      c.sections = st.sections; S.started = true; S.tab = 'items'; render(); changed(); return;
+    }
+    if (a === 'tpl') {
+      var tp = S.templates[v] || {}, bc2 = (S.colors || {})[c.mode] || {};
+      c.tpl = v; c.accent = tp.accent || bc2.accent || c.accent; c.accent2 = tp.accent2 || bc2.accent2 || c.accent2; c.theme = tp.theme || 'light'; c.layout = tp.layout || (c.mode === 'food' ? 'cards' : 'grid');
+      render(); changed(); return;
+    }
     if (a === 'start') {
-      var mt = S.modeText[v]; c.mode = v; c.title = mt.title; c.subtitle = mt.subtitle; c.layout = v === 'food' ? 'cards' : 'grid'; var bc = (S.colors || {})[v] || {}; c.accent = bc.accent || c.accent; c.accent2 = bc.accent2 || c.accent2; S.started = true; render(); changed(); return;
+      var mt = S.modeText[v]; c.tpl = 'classic'; c.orderIntro = ''; c.delivery = true; c.theme = 'light'; c.mode = v; c.title = mt.title; c.subtitle = mt.subtitle; c.layout = v === 'food' ? 'cards' : 'grid'; var bc = (S.colors || {})[v] || {}; c.accent = bc.accent || c.accent; c.accent2 = bc.accent2 || c.accent2; S.started = true; render(); changed(); return;
     }
     if (a === 'set') {
-      c[b.getAttribute('data-k')] = v;
-      if (b.getAttribute('data-k') === 'mode') { var m2 = S.modeText[v]; if (c.subtitle === S.modeText[v === 'food' ? 'store' : 'food'].subtitle) c.subtitle = m2.subtitle; }
+      var prevMode = c.mode; c[b.getAttribute('data-k')] = v;
+      if (b.getAttribute('data-k') === 'mode') {
+        var subs = Object.keys(S.modeText).map(function (x) { return S.modeText[x].subtitle; });
+        if (subs.indexOf(c.subtitle) >= 0 || !c.subtitle) c.subtitle = S.modeText[v].subtitle;
+        if (v === 'service') { c.delivery = false; c.pickup = true; if (!c.orderIntro) c.orderIntro = 'Hola, quiero reservar una cita:'; }
+        else if (prevMode === 'service') { c.delivery = true; if (c.orderIntro === 'Hola, quiero reservar una cita:') c.orderIntro = ''; }
+      }
       render(); changed(); return;
     }
     if (a === 'add-sec') {
@@ -354,7 +385,7 @@
 
   // ---------- Inicio ----------
   P.api('GET', '/api/my/catalog' + Q).then(function (r) {
-    S.card = r.card; S.cat = r.catalog; S.brand = r.brand; S.limits = r.limits; S.suggest = r.suggest; S.modeText = r.modeText; S.colors = r.colors || {}; S.blobReady = r.blobReady; S.role = r.role; S.profileWa = r.profileWa;
+    S.card = r.card; S.cat = r.catalog; S.brand = r.brand; S.limits = r.limits; S.suggest = r.suggest; S.modeText = r.modeText; S.colors = r.colors || {}; S.templates = r.templates || {}; S.starters = r.starters || {}; S.blobReady = r.blobReady; S.role = r.role; S.profileWa = r.profileWa;
     if (r.role === 'super') { $('bBack').href = '/superadmin'; $('bBack').textContent = '← Clientes'; $('ttl').textContent = 'Carta de ' + (r.brand.name || 'cliente'); } else { $('bBack').href = '/panel'; $('ttl').textContent = 'Mi carta'; }
     if (Q && r.role === 'super') $('bBack').href = '/panel' + Q;
     if (Q && r.role === 'super') { $('bBack').textContent = '← Perfil'; }
